@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Markhor">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <path id="hornShape" d="M52 60 C32 52 22 32 33 10 C35 6 41 6 41 12 C38 26 47 39 61 48 Z"/>
+    <clipPath id="hornClip"><use href="#hornShape"/></clipPath>
+    <g id="horn">
+      <use href="#hornShape" fill="url(#gold)"/>
+      <g clip-path="url(#hornClip)" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round">
+        <path d="M18 66 L66 46"/><path d="M18 56 L66 36"/><path d="M18 46 L66 26"/>
+        <path d="M18 36 L66 16"/><path d="M18 26 L66 6"/>
+      </g>
+    </g>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#0f172a"/>
+  <rect x="3" y="3" width="122" height="122" rx="25" fill="none" stroke="url(#gold)" stroke-width="3"/>
+  <use href="#horn"/>
+  <use href="#horn" transform="translate(128 0) scale(-1 1)"/>
+  <path d="M64 126 L57 115 L53 123 L47 109 L40 116 L41 98 L35 89 L46 91 L52 78 L76 78 L82 91 L93 89 L87 98 L88 116 L81 109 L75 123 L71 115 Z" fill="#d97706"/>
+  <ellipse cx="45" cy="66" rx="10" ry="4.2" transform="rotate(-28 45 66)" fill="url(#gold)"/>
+  <ellipse cx="83" cy="66" rx="10" ry="4.2" transform="rotate(28 83 66)" fill="url(#gold)"/>
+  <path d="M64 112 C55 106 49 94 49 80 C49 66 54 56 64 54 C74 56 79 66 79 80 C79 94 73 106 64 112 Z" fill="url(#gold)"/>
+  <path d="M58 108 C55 119 60 126 64 127 C68 126 73 119 70 108 Z" fill="#fde68a"/>
+  <circle cx="57" cy="72" r="2.8" fill="#0f172a"/>
+  <circle cx="71" cy="72" r="2.8" fill="#0f172a"/>
+  <circle cx="61" cy="100" r="1.7" fill="#0f172a"/>
+  <circle cx="67" cy="100" r="1.7" fill="#0f172a"/>
+</svg>
