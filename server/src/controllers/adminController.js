@@ -9,6 +9,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { adminCampaign } = require('../utils/serializers');
 const analytics = require('../services/analyticsService');
 const drawService = require('../services/drawService');
+const { logActivity } = require('../utils/activity');
 
 function assertId(id) {
   if (!mongoose.isValidObjectId(id)) throw new ApiError(404, 'Campaign not found');
@@ -55,6 +56,16 @@ function pickInput(body) {
 // ---------------------------------------------------------------------------
 exports.overview = asyncHandler(async (_req, res) => {
   res.json(await analytics.getOverview());
+});
+
+/** GET /api/admin/trends?days=7|30|90&tz=Asia/Karachi - sales up/down over time, site-wide and per draw. */
+exports.trends = asyncHandler(async (req, res) => {
+  res.json(
+    await analytics.getTrends({
+      days: Number(req.query.days) || 30,
+      tz: req.query.tz ? String(req.query.tz) : 'UTC',
+    })
+  );
 });
 
 exports.list = asyncHandler(async (_req, res) => {
@@ -147,6 +158,14 @@ exports.closeSales = asyncHandler(async (req, res) => {
   await loadCampaign(req.params.id);
   const { campaign, draw } = await drawService.lockSales(req.params.id);
   res.json({ campaign: adminCampaign(campaign, { draw: drawRef(draw) }) });
+});
+
+exports.reopenSales = asyncHandler(async (req, res) => {
+  await loadCampaign(req.params.id);
+  const endsAt = req.body && req.body.endsAt ? new Date(req.body.endsAt) : null;
+  const { campaign } = await drawService.reopenSales(req.params.id, endsAt);
+  await logActivity(req, 'campaign.reopen_sales', 'campaign', campaign._id, `Reopened sales for "${campaign.title}"`);
+  res.json({ campaign: adminCampaign(campaign) });
 });
 
 exports.startDraw = asyncHandler(async (req, res) => {

@@ -6,6 +6,9 @@ const validate = require('../middleware/validate');
 const { authenticate, requireAdmin } = require('../middleware/auth');
 const admin = require('../controllers/adminController');
 const manage = require('../controllers/adminManageController');
+const settings = require('../controllers/settingsController');
+const orders = require('../controllers/orderController');
+const paymentMethods = require('../controllers/paymentMethodController');
 
 router.use(authenticate, requireAdmin);
 
@@ -31,6 +34,7 @@ router.get('/campaigns/:id/financials', admin.financials);
 
 router.post('/campaigns/:id/publish', admin.publish);
 router.post('/campaigns/:id/close-sales', admin.closeSales);
+router.post('/campaigns/:id/reopen-sales', admin.reopenSales);
 router.post('/campaigns/:id/start-draw', admin.startDraw);
 router.post('/campaigns/:id/cancel', admin.cancel);
 
@@ -52,5 +56,24 @@ router.get('/draws', manage.listDraws);
 router.get('/messages', manage.listMessages);
 router.patch('/messages/:id', manage.updateMessage);
 router.delete('/messages/:id', manage.deleteMessage);
+
+// Payments (manual orders), site settings (contact info, payment accounts, currencies)
+router.get('/orders', orders.adminList);
+router.get('/payment-records', orders.adminPaymentRecords);
+router.post('/orders/:orderId/approve', orders.adminApprove);
+router.post('/orders/:orderId/reject', orders.adminReject);
+router.post('/orders/:orderId/resend-whatsapp', orders.adminResendWhatsapp);
+
+// Bank / Easypaisa / JazzCash accounts that buyers pay into
+router.get('/payment-methods', paymentMethods.adminList);
+router.post('/payment-methods', paymentMethods.create);
+router.put('/payment-methods/:id', paymentMethods.update);
+router.patch('/payment-methods/:id', paymentMethods.update);
+router.delete('/payment-methods/:id', paymentMethods.remove);
+
+router.get('/trends', admin.trends);
+
+router.get('/settings', settings.adminGet);
+router.put('/settings', settings.adminUpdate);
 
 module.exports = router;

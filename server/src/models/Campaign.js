@@ -47,6 +47,9 @@ const fairnessSchema = new Schema(
       fetchedAt: Date,
     },
     algorithmVersion: { type: String },
+
+    // How many times sales were reopened after the inputs had been locked (shown publicly)
+    reopenCount: { type: Number, default: 0, min: 0 },
   },
   { _id: false }
 );

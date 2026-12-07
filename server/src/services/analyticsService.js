@@ -172,4 +172,105 @@ async function getCampaignFinancials(campaignId) {
   };
 }
 
-module.exports = { getOverview, getCampaignFinancials };
+/* ------------------------------------------------------------------ trends (up / down) */
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function safeZone(tz) {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return tz;
+  } catch {
+    return 'UTC';
+  }
+}
+
+const dayKey = (date, tz) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+
+/** Percent change from `previous` to `current`; null when there is nothing to compare against. */
+const pctChange = (current, previous) => (previous > 0 ? (current - previous) / previous : null);
+
+const sum = (rows, key) => rows.reduce((s, r) => s + r[key], 0);
+
+/**
+ * Sales trend for the dashboard graph.
+ *  - `series`: one point per day (zero-filled) for the last `days` days
+ *  - `current` vs `previous`: totals for this period and the equal period before it
+ *  - `campaigns`: tickets sold in the last 7 days vs the 7 days before, per draw
+ */
+async function getTrends({ days = 30, tz = 'UTC' } = {}) {
+  const span = [7, 30, 90].includes(days) ? days : 30;
+  const zone = safeZone(tz);
+  const now = new Date();
+
+  const since = new Date(now.getTime() - span * 2 * DAY_MS);
+  const rows = await Ticket.aggregate([
+    { $match: { paymentStatus: { $ne: 'refunded' }, createdAt: { $gte: since } } },
+    {
+      $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: zone } },
+        tickets: { $sum: 1 },
+        revenue: { $sum: '$pricePaid' },
+      },
+    },
+  ]);
+  const byDay = new Map(rows.map((r) => [r._id, r]));
+
+  const all = [];
+  const seen = new Set();
+  for (let i = span * 2 - 1; i >= 0; i -= 1) {
+    const key = dayKey(new Date(now.getTime() - i * DAY_MS), zone);
+    if (seen.has(key)) continue; // daylight-saving edge case
+    seen.add(key);
+    const r = byDay.get(key);
+    all.push({ date: key, tickets: r ? r.tickets : 0, revenue: r ? r.revenue : 0 });
+  }
+
+  const series = all.slice(-span);
+  const earlier = all.slice(0, Math.max(0, all.length - span));
+  const current = { tickets: sum(series, 'tickets'), revenue: sum(series, 'revenue') };
+  const previous = { tickets: sum(earlier, 'tickets'), revenue: sum(earlier, 'revenue') };
+
+  // Per draw: last 7 days vs the 7 days before.
+  const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
+  const twoWeeksAgo = new Date(now.getTime() - 14 * DAY_MS);
+  const perCampaign = await Ticket.aggregate([
+    { $match: { paymentStatus: { $ne: 'refunded' }, createdAt: { $gte: twoWeeksAgo } } },
+    {
+      $group: {
+        _id: '$campaign',
+        recent: { $sum: { $cond: [{ $gte: ['$createdAt', weekAgo] }, 1, 0] } },
+        earlier: { $sum: { $cond: [{ $gte: ['$createdAt', weekAgo] }, 0, 1] } },
+      },
+    },
+    { $sort: { recent: -1 } },
+    { $limit: 8 },
+  ]);
+  const titles = await Campaign.find({ _id: { $in: perCampaign.map((c) => c._id) } }).select('title status');
+  const titleById = new Map(titles.map((c) => [String(c._id), c]));
+
+  return {
+    days: span,
+    timezone: zone,
+    series,
+    current,
+    previous,
+    change: {
+      tickets: pctChange(current.tickets, previous.tickets),
+      revenue: pctChange(current.revenue, previous.revenue),
+    },
+    campaigns: perCampaign
+      .filter((c) => titleById.has(String(c._id)))
+      .map((c) => ({
+        id: String(c._id),
+        title: titleById.get(String(c._id)).title,
+        status: titleById.get(String(c._id)).status,
+        recent: c.recent,
+        earlier: c.earlier,
+        change: pctChange(c.recent, c.earlier),
+      })),
+  };
+}
+
+module.exports = { getOverview, getCampaignFinancials, getTrends };

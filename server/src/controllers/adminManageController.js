@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Ticket = require('../models/Ticket');
 const Draw = require('../models/Draw');
+const Order = require('../models/Order');
 const Campaign = require('../models/Campaign');
 const ContactMessage = require('../models/ContactMessage');
 const ApiError = require('../utils/ApiError');
@@ -66,6 +67,7 @@ exports.system = asyncHandler(async (_req, res) => {
   const t = tickets[0] || { total: 0, revenue: 0 };
   const m = toMap(messages);
   const d = toMap(draws);
+  const o = toMap(await Order.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }]));
 
   res.json({
     users: { total: u.total, admins: u.admins, suspended: u.suspended, active: u.total - u.suspended },
@@ -77,6 +79,12 @@ exports.system = asyncHandler(async (_req, res) => {
       total: (m.new || 0) + (m.read || 0) + (m.resolved || 0),
     },
     draws: { byStatus: d, total: Object.values(d).reduce((a, b) => a + b, 0) },
+    orders: {
+      awaitingApproval: (o.submitted || 0) + (o.processing || 0),
+      awaitingPayment: o.pending || 0,
+      approved: o.approved || 0,
+      rejected: o.rejected || 0,
+    },
     campaigns: { byStatus: toMap(campaigns) },
     server: {
       nodeEnv: process.env.NODE_ENV || 'development',

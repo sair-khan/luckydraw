@@ -2,19 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
+/* =====================================================================================
+   AURORA LUXE - global design system
+   Midnight navy canvas, electric violet / blue accents, gold reserved for prizes.
+   ===================================================================================== */
+
 @layer base {
   html {
     color-scheme: dark;
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
   body {
     @apply bg-slate-950 font-sans text-slate-100 antialiased;
-    background-image: radial-gradient(60rem 30rem at 10% -10%, rgba(124, 58, 237, 0.18), transparent),
-      radial-gradient(50rem 28rem at 100% 0%, rgba(251, 191, 36, 0.08), transparent);
-    background-attachment: fixed;
     min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient aurora: two soft, slowly drifting light fields behind everything. */
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 9999px;
+    filter: blur(90px);
+    opacity: 0.55;
+  }
+  body::before {
+    top: -18rem;
+    left: -12rem;
+    width: 46rem;
+    height: 38rem;
+    background: radial-gradient(closest-side, rgba(124, 58, 237, 0.55), transparent);
+  }
+  body::after {
+    top: 8rem;
+    right: -14rem;
+    width: 42rem;
+    height: 36rem;
+    background: radial-gradient(closest-side, rgba(56, 189, 248, 0.28), transparent);
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
   }
   a {
     @apply transition-colors;
+  }
+  ::selection {
+    background: rgba(139, 92, 246, 0.45);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid #a78bfa;
+    outline-offset: 2px;
+  }
+
+  /* Slim, on-theme scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #313a63 transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #313a63;
+    border-radius: 9999px;
   }
 }
 
@@ -22,36 +81,153 @@
   .container-page {
     @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
   }
+
+  /* ---------- Surfaces ---------- */
   .card {
-    @apply rounded-2xl border border-slate-800 bg-slate-900/70 shadow-soft backdrop-blur;
+    @apply rounded-2xl border border-white/10 bg-slate-900/60 shadow-glass backdrop-blur-xl;
   }
+  .card-hover {
+    @apply transition duration-300 hover:-translate-y-1 hover:border-brand-400/40 hover:shadow-glow;
+  }
+  .glass {
+    @apply rounded-2xl border border-white/10 bg-white/[0.04] shadow-glass backdrop-blur-xl;
+  }
+
+  /* ---------- Buttons ---------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply relative inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950
+      active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
   }
+  /* Primary action: the violet -> indigo -> sky aurora gradient. */
   .btn-primary {
-    @apply btn bg-brand-600 text-white hover:bg-brand-500;
+    @apply btn bg-aurora-gradient text-white shadow-[0_8px_24px_-10px_rgba(124,58,237,0.9)] hover:brightness-110 hover:shadow-glow;
   }
+  /* "Gold" is kept as a class name so every existing page upgrades at once; it is now the hero CTA. */
   .btn-gold {
-    @apply btn bg-amber-400 text-slate-900 hover:bg-amber-300;
+    @apply btn bg-aurora-gradient text-white shadow-[0_8px_24px_-10px_rgba(124,58,237,0.9)] hover:brightness-110 hover:shadow-glow;
+  }
+  .btn-prize {
+    @apply btn bg-gradient-to-r from-amber-300 to-amber-400 text-slate-900 hover:brightness-105 hover:shadow-glowGold;
   }
   .btn-ghost {
-    @apply btn border border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500 hover:bg-slate-800;
+    @apply btn border border-white/10 bg-white/[0.04] text-slate-200 hover:border-brand-400/50 hover:bg-white/[0.08] hover:text-white;
   }
   .btn-danger {
     @apply btn bg-rose-600/90 text-white hover:bg-rose-500;
   }
+
+  /* ---------- Forms ---------- */
   .input {
-    @apply w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-slate-100
-      placeholder-slate-500 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/30;
+    @apply w-full rounded-xl border border-white/10 bg-slate-950/60 px-3.5 py-2.5 text-sm text-slate-100
+      placeholder-slate-500 outline-none transition hover:border-white/20 focus:border-brand-400 focus:bg-slate-950/80 focus:ring-4 focus:ring-brand-500/20;
+  }
+  select.input {
+    @apply cursor-pointer;
   }
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-400;
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400;
   }
+
+  /* ---------- Small elements ---------- */
   .chip {
     @apply inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold;
   }
   .h-mono {
     @apply break-all font-mono text-xs text-slate-300;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-brand-400/30 bg-brand-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-200;
+  }
+  .gradient-text {
+    @apply bg-aurora-text bg-clip-text text-transparent;
+  }
+  .section-title {
+    @apply font-display text-2xl font-extrabold text-white sm:text-3xl;
+  }
+  .section-sub {
+    @apply mt-2 max-w-2xl text-sm text-slate-400 sm:text-base;
+  }
+  .icon-tile {
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brand-400/25 bg-gradient-to-br from-brand-500/25 to-sky-500/10 text-brand-200;
+  }
+
+  /* ---------- Loading skeleton ---------- */
+  .skeleton {
+    @apply rounded-xl bg-slate-800/70;
+    background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.07) 50%, transparent 80%);
+    background-size: 200% 100%;
+    animation: shimmer 1.8s linear infinite;
+  }
+
+  /* ---------- Scroll reveal (see components/Reveal.jsx) ---------- */
+  .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+  .reveal-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---------- Data tables (shared by admin + participant pages) ---------- */
+  table thead th {
+    white-space: nowrap;
+  }
+  table tbody tr {
+    transition: background-color 0.15s;
+  }
+}
+
+/* Respect users who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Payment slip: print / "Save as PDF" shows only the slip, on white paper. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body::before,
+  body::after {
+    display: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

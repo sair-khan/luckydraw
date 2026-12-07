@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import VerifyPanel from './VerifyPanel.jsx';
+import Icon from './Icon.jsx';
 
 export default function VerifyModal({ campaignId, initialData, onClose }) {
   useEffect(() => {
@@ -29,8 +30,8 @@ export default function VerifyModal({ campaignId, initialData, onClose }) {
               Everything below is computed by your own browser, not by our server.
             </p>
           </div>
-          <button className="btn-ghost h-9 w-9 p-0" onClick={onClose} aria-label="Close">
-            ✕
+          <button className="btn-ghost h-9 w-9 p-0" onClick={onClose} aria-label="Close" title="Close">
+            <Icon name="x" size={18} />
           </button>
         </div>
         <VerifyPanel campaignId={campaignId} initialData={initialData} />

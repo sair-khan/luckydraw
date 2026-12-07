@@ -11,7 +11,9 @@ import PrizeList from '../components/PrizeList.jsx';
 import TicketPurchase from '../components/TicketPurchase.jsx';
 import FairnessPanel from '../components/FairnessPanel.jsx';
 import VerifyModal from '../components/VerifyModal.jsx';
+import WinnersShare from '../components/WinnersShare.jsx';
 import { dateTime, money, num, ordinalPrize } from '../lib/format.js';
+import Icon from '../components/Icon.jsx';
 
 export default function CampaignDetail() {
   const { id } = useParams();
@@ -100,13 +102,22 @@ export default function CampaignDetail() {
           </div>
 
           <section className="card space-y-4 p-6">
-            <h2 className="text-lg font-bold">🏆 Prizes ({campaign.totalWinners} winners)</h2>
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <Icon name="trophy" size={20} className="text-amber-300" />
+              Prizes ({campaign.totalWinners} winners)
+            </h2>
             <PrizeList prizes={campaign.prizes} />
           </section>
 
           {campaign.status === 'completed' && winners.length > 0 && (
             <section className="card space-y-4 p-6">
-              <h2 className="text-lg font-bold">🎉 Winners</h2>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h2 className="flex items-center gap-2 text-lg font-bold">
+                  <Icon name="crown" size={20} className="text-amber-300" />
+                  Winners
+                </h2>
+                <WinnersShare campaign={campaign} winners={winners} />
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="text-xs uppercase text-slate-500">
@@ -164,7 +175,8 @@ export default function CampaignDetail() {
 
             {myTicketCount > 0 && (
               <div className="rounded-xl bg-brand-500/15 px-4 py-3 text-sm text-brand-100">
-                🎟 You hold <b>{myTicketCount}</b> ticket{myTicketCount === 1 ? '' : 's'} in this draw.{' '}
+                <Icon name="ticket" size={16} className="mr-1.5 inline" />
+                You hold <b>{myTicketCount}</b> ticket{myTicketCount === 1 ? '' : 's'} in this draw.{' '}
                 <Link to="/my-tickets" className="underline">
                   View
                 </Link>
@@ -175,17 +187,7 @@ export default function CampaignDetail() {
           {isActive && (
             <div className="card p-6">
               <h2 className="mb-4 text-lg font-bold">Buy tickets</h2>
-              <TicketPurchase
-                campaign={campaign}
-                ownedCount={myTicketCount}
-                onPurchased={(r) =>
-                  setData((d) => ({
-                    ...d,
-                    myTicketCount: d.myTicketCount + r.order.quantity,
-                    campaign: { ...d.campaign, ticketsSold: r.ticketsSold, ticketsRemaining: r.ticketsRemaining },
-                  }))
-                }
-              />
+              <TicketPurchase campaign={campaign} ownedCount={myTicketCount} />
             </div>
           )}
 
@@ -200,8 +202,9 @@ export default function CampaignDetail() {
               )}
               {canEnterRoom && myTicketCount > 0 && (
                 <Link to={`/draw/live/${draw.id}`} className="btn-gold w-full py-3">
+                  <Icon name={campaign.status === 'live' ? 'radio' : 'eye'} size={16} />
                   {campaign.status === 'live'
-                    ? '🔴 Enter the live draw'
+                    ? 'Enter the live draw'
                     : campaign.status === 'completed'
                       ? 'View the draw room'
                       : 'Enter the waiting room'}
@@ -209,7 +212,8 @@ export default function CampaignDetail() {
               )}
               {canEnterRoom && myTicketCount === 0 && (
                 <p className="text-sm text-slate-400">
-                  🔒 The live room is only open to people who bought a ticket for this draw.
+                  <Icon name="lock" size={14} className="mr-1.5 inline" />
+                  The live room is only open to people who bought a ticket for this draw.
                   {!user && ' Log in to check your tickets.'}
                 </p>
               )}

@@ -3,12 +3,14 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getError } from '../api/client.js';
 import { ErrorBox } from '../components/Spinner.jsx';
+import OtpVerify from '../components/OtpVerify.jsx';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, resendOtp } = useAuth();
+  const [pending, setPending] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ identifier: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -17,14 +19,40 @@ export default function Login() {
     setBusy(true);
     setError('');
     try {
-      const user = await login(form.email, form.password);
+      const user = await login(form.identifier, form.password);
       const fallback = user.role === 'admin' ? '/admin' : '/';
       navigate(location.state?.from || fallback, { replace: true });
     } catch (err) {
-      setError(getError(err));
+      const d = err.response?.data?.details;
+      if (d?.code === 'NOT_VERIFIED') {
+        // Sign-up was never finished: send a fresh code and show the verify step.
+        try {
+          const sent = await resendOtp(d.identifier);
+          setPending({ email: d.identifier, target: sent.target, sentVia: sent.sentVia });
+        } catch (e2) {
+          // Cooldown still running: the earlier code is valid, so go to the verify step anyway.
+          setPending({ email: d.identifier, target: '', sentVia: [] });
+        }
+      } else {
+        setError(getError(err));
+      }
     } finally {
       setBusy(false);
     }
+  }
+
+  if (pending) {
+    return (
+      <div className="container-page flex justify-center py-16">
+        <OtpVerify
+          email={pending.email}
+          target={pending.target}
+          sentVia={pending.sentVia}
+          onBack={() => setPending(null)}
+          onDone={(u) => navigate(location.state?.from || (u.role === 'admin' ? '/admin' : '/'), { replace: true })}
+        />
+      </div>
+    );
   }
 
   return (
@@ -36,17 +64,16 @@ export default function Login() {
         </div>
         <ErrorBox message={error} />
         <div>
-          <label className="label" htmlFor="email">
-            Email
+          <label className="label" htmlFor="identifier">
+            Email or mobile number
           </label>
           <input
-            id="email"
-            type="email"
+            id="identifier"
             required
-            autoComplete="email"
+            autoComplete="username"
             className="input"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            value={form.identifier}
+            onChange={(e) => setForm({ ...form, identifier: e.target.value })}
           />
         </div>
         <div>

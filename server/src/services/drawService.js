@@ -99,8 +99,9 @@ async function lockSales(campaignId) {
 
   const entropy = await fetchPublicEntropy();
 
-  campaign = await Campaign.findByIdAndUpdate(
-    campaign._id,
+  // Only lock if sales are still closed (the admin may have reopened them meanwhile).
+  campaign = await Campaign.findOneAndUpdate(
+    { _id: campaign._id, status: 'sales_closed' },
     {
       $set: {
         'fairness.ticketsAtClose': ticketCount,
@@ -110,6 +111,7 @@ async function lockSales(campaignId) {
     },
     { new: true }
   );
+  if (!campaign) throw new ApiError(409, 'Sales were reopened while the draw inputs were being locked');
 
   const draw = await Draw.findOneAndUpdate(
     { campaign: campaign._id },
@@ -125,6 +127,46 @@ async function lockSales(campaignId) {
 
   emitCampaignStatus(campaign, draw);
   return { campaign, draw };
+}
+
+// ---------------------------------------------------------------------------
+// 1b. Reopen sales (only before the draw has started)
+// ---------------------------------------------------------------------------
+async function reopenSales(campaignId, newEndsAt) {
+  const existing = await Campaign.findById(campaignId);
+  if (!existing) throw new ApiError(404, 'Campaign not found');
+  if (existing.status !== 'sales_closed') {
+    throw new ApiError(409, `Cannot reopen sales while the campaign is "${existing.status}"`);
+  }
+
+  const endsAt = newEndsAt || existing.endsAt;
+  if (Number.isNaN(endsAt.getTime()) || endsAt <= new Date()) {
+    throw new ApiError(400, 'Choose a new end time in the future to reopen sales');
+  }
+
+  const wasLocked = Boolean(existing.fairness?.publicEntropy?.value);
+
+  // The old locked inputs are discarded; closing sales again locks fresh ones.
+  const campaign = await Campaign.findOneAndUpdate(
+    { _id: campaignId, status: 'sales_closed' },
+    {
+      $set: { status: 'active', endsAt },
+      $unset: {
+        'fairness.ticketsAtClose': 1,
+        'fairness.publicEntropy': 1,
+        'fairness.algorithmVersion': 1,
+      },
+      $inc: { 'fairness.reopenCount': wasLocked ? 1 : 0 },
+    },
+    { new: true }
+  );
+  if (!campaign) throw new ApiError(409, 'The campaign status changed. Refresh the page and try again.');
+
+  await Draw.deleteOne({ campaign: campaign._id, status: 'scheduled' });
+
+  emitCampaignStatus(campaign, null);
+  emitTicketsUpdate(campaign);
+  return { campaign };
 }
 
 // ---------------------------------------------------------------------------
@@ -154,6 +196,9 @@ async function startDraw(campaignId) {
 
   let winners;
   try {
+    if (!campaign.fairness.ticketsAtClose) {
+      throw new Error('No tickets have been sold. Reopen sales before starting the draw.');
+    }
     winners = pf.selectWinners({
       serverSeed: campaign.fairness.serverSeed,
       publicEntropy: campaign.fairness.publicEntropy.value,
@@ -412,6 +457,7 @@ async function getVerification(campaignId) {
 
 module.exports = {
   lockSales,
+  reopenSales,
   startDraw,
   recoverStuckDraws,
   getSnapshot,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import api, { getError } from '../../api/client.js';
 import { getSocket } from '../../api/socket.js';
 import Spinner, { ErrorBox } from '../../components/Spinner.jsx';
@@ -7,8 +7,10 @@ import StatusBadge from '../../components/StatusBadge.jsx';
 import ProgressBar from '../../components/ProgressBar.jsx';
 import FairnessPanel from '../../components/FairnessPanel.jsx';
 import VerifyModal from '../../components/VerifyModal.jsx';
+import WinnersShare from '../../components/WinnersShare.jsx';
 import { StatCard } from './AdminDashboard.jsx';
-import { dateTime, money, num, percent } from '../../lib/format.js';
+import { dateTime, money, num, ordinalPrize, percent } from '../../lib/format.js';
+import Icon from '../../components/Icon.jsx';
 
 function SalesChart({ days }) {
   if (!days || days.length === 0) {
@@ -39,7 +41,10 @@ export default function AdminCampaignManage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const [showVerify, setShowVerify] = useState(false);
+  const [reopenAt, setReopenAt] = useState(null); // null = reopen form hidden
   const refreshTimer = useRef(null);
+  const { hash } = useLocation();
+  const [winners, setWinners] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -53,6 +58,30 @@ export default function AdminCampaignManage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Winners list (public data, names already partly hidden) once the draw is completed.
+  const campaignStatus = data?.campaign?.status;
+  useEffect(() => {
+    if (campaignStatus !== 'completed') {
+      setWinners(null);
+      return undefined;
+    }
+    let cancelled = false;
+    api
+      .get(`/campaigns/${id}`)
+      .then((res) => !cancelled && setWinners(res.data.winners || []))
+      .catch(() => !cancelled && setWinners([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, campaignStatus]);
+
+  // Coming from Admin > Draws > "Winners list": jump to the winners section.
+  useEffect(() => {
+    if (hash === '#winners' && winners) {
+      document.getElementById('winners')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [hash, winners]);
 
   // Live refresh when tickets are bought or the status changes.
   useEffect(() => {
@@ -90,6 +119,33 @@ export default function AdminCampaignManage() {
     }
   }
 
+  function showReopenForm(currentEnd) {
+    let end = new Date(currentEnd);
+    if (end <= new Date()) end = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    // datetime-local needs local time without a timezone suffix
+    setReopenAt(new Date(end.getTime() - end.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+  }
+
+  async function reopenSales(event) {
+    event.preventDefault();
+    const end = new Date(reopenAt);
+    if (Number.isNaN(end.getTime()) || end <= new Date()) {
+      setError('Choose a new end time in the future.');
+      return;
+    }
+    setBusy('reopen-sales');
+    setError('');
+    try {
+      await api.post(`/admin/campaigns/${id}/reopen-sales`, { endsAt: end.toISOString() });
+      setReopenAt(null);
+    } catch (err) {
+      setError(getError(err));
+    } finally {
+      await load();
+      setBusy('');
+    }
+  }
+
   async function remove() {
     if (!window.confirm('Delete this draft campaign permanently?')) return;
     try {
@@ -102,7 +158,7 @@ export default function AdminCampaignManage() {
 
   if (!data) {
     return error ? (
-      <div className="container-page py-10"><ErrorBox message={error} /></div>
+      <ErrorBox message={error} />
     ) : (
       <Spinner label="Loading campaign..." />
     );
@@ -111,9 +167,14 @@ export default function AdminCampaignManage() {
   const { campaign: c, financials: f } = data;
   const locked = Boolean(c.fairness.publicEntropy);
   const publicLink = `${window.location.origin}/campaigns/${c.id}`;
+  const soldAtClose = c.fairness.ticketsAtClose ?? c.ticketsSold;
+  const shortOfPrizes = soldAtClose < c.totalWinners;
+  const startMessage = shortOfPrizes
+    ? `Only ${soldAtClose} tickets were sold for ${c.totalWinners} prizes. The best ${soldAtClose} prizes will be awarded and ${c.totalWinners - soldAtClose} will not be awarded. Start the live draw now?`
+    : 'Start the live draw now? Ticket holders will watch it in real time.';
 
   return (
-    <div className="container-page space-y-8 py-10">
+    <div className="space-y-8">
       <div>
         <Link to="/admin" className="text-sm text-slate-400 hover:text-white">
           ← Dashboard
@@ -160,8 +221,14 @@ export default function AdminCampaignManage() {
               </button>
             )}
             {c.status === 'sales_closed' && locked && (
-              <button className="btn-gold px-6" disabled={!!busy} onClick={() => act('start-draw', 'Start the live draw now? Ticket holders will watch it in real time.')}>
-                {busy === 'start-draw' ? 'Starting...' : '🔴 Start live draw'}
+              <button className="btn-gold px-6" disabled={!!busy || soldAtClose === 0} onClick={() => act('start-draw', startMessage)}>
+                <Icon name="radio" size={16} />
+                {busy === 'start-draw' ? 'Starting...' : 'Start live draw'}
+              </button>
+            )}
+            {c.status === 'sales_closed' && (
+              <button className="btn-ghost" disabled={!!busy} onClick={() => showReopenForm(c.endsAt)}>
+                Reopen sales
               </button>
             )}
             {(c.status === 'active' || (c.status === 'sales_closed' && !locked)) && (
@@ -180,9 +247,45 @@ export default function AdminCampaignManage() {
 
       <ErrorBox message={error} />
 
+      {c.status === 'sales_closed' && reopenAt !== null && (
+        <form onSubmit={reopenSales} className="card flex flex-wrap items-end gap-3 p-6">
+          <div>
+            <label className="label" htmlFor="reopen-end">
+              New end time for ticket sales
+            </label>
+            <input
+              id="reopen-end"
+              type="datetime-local"
+              className="input"
+              value={reopenAt}
+              onChange={(e) => setReopenAt(e.target.value)}
+              required
+            />
+          </div>
+          <button type="submit" className="btn-gold" disabled={!!busy}>
+            {busy === 'reopen-sales' ? 'Reopening...' : 'Confirm reopen'}
+          </button>
+          <button type="button" className="btn-ghost" disabled={!!busy} onClick={() => setReopenAt(null)}>
+            Keep closed
+          </button>
+          <p className="w-full text-xs text-slate-400">
+            Buyers can purchase tickets again. When you close sales next time, new draw inputs are locked.
+          </p>
+        </form>
+      )}
+
+      {c.status === 'sales_closed' && locked && shortOfPrizes && (
+        <div className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+          {soldAtClose === 0
+            ? 'No tickets have been sold. Reopen sales before starting the draw.'
+            : `${soldAtClose} tickets sold for ${c.totalWinners} prizes. You can start the draw now (the best ${soldAtClose} prizes are awarded) or reopen sales to sell more.`}
+        </div>
+      )}
+
       {c.status === 'live' && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-          🔴 The draw is live right now. Ticket holders are watching in the live room
+          <Icon name="radio" size={16} className="mr-1.5 inline" />
+          The draw is live right now. Ticket holders are watching in the live room
           {c.draw ? (
             <>
               {' '}
@@ -198,6 +301,52 @@ export default function AdminCampaignManage() {
           Sales are closed but the public entropy could not be fetched yet. Use “Lock draw inputs (retry)”. The
           scheduler also retries automatically.
         </div>
+      )}
+
+      {/* ---------------- winners list (print / save image / share) ---------------- */}
+      {c.status === 'completed' && (
+        <section id="winners" className="card scroll-mt-28 space-y-4 p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <Icon name="crown" size={20} className="text-amber-300" />
+                Winners list
+              </h2>
+              <p className="text-xs text-slate-500">Save it as an image to post on social media, or print it.</p>
+            </div>
+            {winners && winners.length > 0 && <WinnersShare campaign={c} winners={winners} />}
+          </div>
+
+          {!winners && <Spinner label="Loading winners..." />}
+          {winners && winners.length === 0 && <p className="text-sm text-slate-500">No winners were recorded for this draw.</p>}
+          {winners && winners.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="py-2">Prize</th>
+                    <th className="py-2">Ticket</th>
+                    <th className="py-2">Winner</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800">
+                  {winners.map((w) => (
+                    <tr key={`${w.prizeTier}-${w.position}`}>
+                      <td className="py-2">
+                        <span className="font-semibold text-white">{w.prizeName}</span>{' '}
+                        <span className="text-xs text-slate-500">
+                          {ordinalPrize(w.prizeTier)} #{w.position}
+                        </span>
+                      </td>
+                      <td className="py-2 font-mono text-amber-300">{w.ticketCode}</td>
+                      <td className="py-2 text-slate-300">{w.winnerName}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       {/* ---------------- financial analytics ---------------- */}

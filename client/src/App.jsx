@@ -1,21 +1,43 @@
+import { Suspense, lazy } from 'react';
 import { Link, Route, Routes } from 'react-router-dom';
+import Spinner from './components/Spinner.jsx';
 import Navbar from './components/Navbar.jsx';
+import Icon from './components/Icon.jsx';
+import Footer from './components/Footer.jsx';
 import { ProtectedRoute } from './components/Guards.jsx';
 import Home from './pages/Home.jsx';
-import CampaignDetail from './pages/CampaignDetail.jsx';
-import Login from './pages/Login.jsx';
-import Register from './pages/Register.jsx';
-import MyTickets from './pages/MyTickets.jsx';
-import LiveDraw from './pages/LiveDraw.jsx';
-import VerifyPage from './pages/VerifyPage.jsx';
-import AdminDashboard from './pages/admin/AdminDashboard.jsx';
-import AdminCampaignForm from './pages/admin/AdminCampaignForm.jsx';
-import AdminCampaignManage from './pages/admin/AdminCampaignManage.jsx';
+
+// Every other page is downloaded only when someone first opens it.
+const Draws = lazy(() => import('./pages/Draws.jsx'));
+const About = lazy(() => import('./pages/About.jsx'));
+const Contact = lazy(() => import('./pages/Contact.jsx'));
+const CampaignDetail = lazy(() => import('./pages/CampaignDetail.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Register = lazy(() => import('./pages/Register.jsx'));
+const MyTickets = lazy(() => import('./pages/MyTickets.jsx'));
+const BuyTicket = lazy(() => import('./pages/BuyTicket.jsx'));
+const OrderPage = lazy(() => import('./pages/OrderPage.jsx'));
+const Receipt = lazy(() => import('./pages/Receipt.jsx'));
+const LiveDraw = lazy(() => import('./pages/LiveDraw.jsx'));
+const VerifyIndex = lazy(() => import('./pages/VerifyIndex.jsx'));
+const VerifyPage = lazy(() => import('./pages/VerifyPage.jsx'));
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout.jsx'));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard.jsx'));
+const AdminCampaignForm = lazy(() => import('./pages/admin/AdminCampaignForm.jsx'));
+const AdminCampaignManage = lazy(() => import('./pages/admin/AdminCampaignManage.jsx'));
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders.jsx'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers.jsx'));
+const AdminTickets = lazy(() => import('./pages/admin/AdminTickets.jsx'));
+const AdminDraws = lazy(() => import('./pages/admin/AdminDraws.jsx'));
+const AdminMessages = lazy(() => import('./pages/admin/AdminMessages.jsx'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings.jsx'));
+const AdminPaymentMethods = lazy(() => import('./pages/admin/AdminPaymentMethods.jsx'));
+const AdminPaymentRecords = lazy(() => import('./pages/admin/AdminPaymentRecords.jsx'));
 
 function NotFound() {
   return (
     <div className="container-page py-24 text-center">
-      <div className="text-6xl">🎲</div>
+      <Icon name="help" size={60} className="mx-auto text-brand-200" />
       <h1 className="mt-4 text-3xl font-extrabold">Page not found</h1>
       <p className="mt-2 text-slate-400">That page does not exist.</p>
       <Link to="/" className="btn-primary mt-6">
@@ -28,11 +50,19 @@ function NotFound() {
 export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar />
+      {/* Sticky lives on this wrapper: a sticky header cannot move outside its parent box. */}
+      <div className="no-print sticky top-0 z-40">
+        <Navbar />
+      </div>
       <main className="flex-1">
+        <Suspense fallback={<Spinner label="Loading..." />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/draws" element={<Draws />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/campaigns/:id" element={<CampaignDetail />} />
+          <Route path="/verify" element={<VerifyIndex />} />
           <Route path="/verify/:campaignId" element={<VerifyPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -42,6 +72,32 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <MyTickets />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Manual payment flow: Buy Ticket form -> pay the admin's account -> send proof -> print the slip */}
+          <Route
+            path="/buy/:campaignId"
+            element={
+              <ProtectedRoute>
+                <BuyTicket />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orders/:orderId"
+            element={
+              <ProtectedRoute>
+                <OrderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/receipt/:orderId"
+            element={
+              <ProtectedRoute>
+                <Receipt />
               </ProtectedRoute>
             }
           />
@@ -56,45 +112,36 @@ export default function App() {
             }
           />
 
+          {/* Admin panel: one shared layout with the side menu */}
           <Route
             path="/admin"
             element={
               <ProtectedRoute admin>
-                <AdminDashboard />
+                <AdminLayout />
               </ProtectedRoute>
             }
-          />
-          <Route
-            path="/admin/campaigns/new"
-            element={
-              <ProtectedRoute admin>
-                <AdminCampaignForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/campaigns/:id/edit"
-            element={
-              <ProtectedRoute admin>
-                <AdminCampaignForm />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/campaigns/:id"
-            element={
-              <ProtectedRoute admin>
-                <AdminCampaignManage />
-              </ProtectedRoute>
-            }
-          />
+          >
+            <Route index element={<AdminDashboard />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="payment-methods" element={<AdminPaymentMethods />} />
+            <Route path="payment-records" element={<AdminPaymentRecords />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="tickets" element={<AdminTickets />} />
+            <Route path="draws" element={<AdminDraws />} />
+            <Route path="messages" element={<AdminMessages />} />
+            <Route path="settings" element={<AdminSettings />} />
+            <Route path="campaigns/new" element={<AdminCampaignForm />} />
+            <Route path="campaigns/:id/edit" element={<AdminCampaignForm />} />
+            <Route path="campaigns/:id" element={<AdminCampaignManage />} />
+          </Route>
 
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </main>
-      <footer className="border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
-        LuckDraw - a provably fair lucky draw platform. Demo checkout only: no real payments are processed.
-      </footer>
+      <div className="no-print">
+        <Footer />
+      </div>
     </div>
   );
 }

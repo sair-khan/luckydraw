@@ -5,20 +5,39 @@ const mongoose = require('mongoose');
 const Campaign = require('../models/Campaign');
 const Draw = require('../models/Draw');
 const Ticket = require('../models/Ticket');
+const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
 const { newOrderId } = require('../utils/format');
 const { publicTicket } = require('../utils/serializers');
 const drawService = require('../services/drawService');
+const { getSettings } = require('../services/settingsService');
+const { normalizeNumber, sendConfirmation } = require('../services/whatsappService');
 
 /**
  * POST /api/campaigns/:id/tickets   { quantity }
  * Simulated checkout. Ticket numbers are reserved atomically (no overselling), then stored.
  */
 exports.buy = asyncHandler(async (req, res) => {
+  // Admins run the draw, so they may not buy tickets (keeps the draw fair).
+  if (req.user.role === 'admin') throw new ApiError(403, "Admin can't buy a ticket.");
+
   const { id } = req.params;
   if (!mongoose.isValidObjectId(id)) throw new ApiError(404, 'Campaign not found');
   const quantity = Number(req.body.quantity);
+
+  // Instant simulated checkout only exists in demo mode. Otherwise buyers pay the admin's
+  // bank / Easypaisa / JazzCash account and tickets are issued when the admin approves the order.
+  const settings = await getSettings();
+  if (!settings.payments.demoMode) {
+    throw new ApiError(409, 'Instant checkout is disabled. Place an order and pay via bank transfer, Easypaisa or JazzCash.');
+  }
+
+  // The confirmation and ticket numbers are sent to this WhatsApp number.
+  const whatsapp = normalizeNumber(req.body.whatsapp);
+  if (!whatsapp) {
+    throw new ApiError(400, 'Please enter a valid WhatsApp number with the country code, for example +923001234567');
+  }
 
   const campaign = await Campaign.findById(id);
   if (!campaign || campaign.status === 'draft') throw new ApiError(404, 'Campaign not found');
@@ -75,6 +94,21 @@ exports.buy = asyncHandler(async (req, res) => {
   }
 
   drawService.emitTicketsUpdate(reservation.campaign);
+
+  // Remember the number, then send the WhatsApp confirmation in the background (demo checkout: no real payment).
+  User.updateOne({ _id: req.user._id }, { $set: { whatsapp } }).catch(() => {});
+  sendConfirmation({
+    to: whatsapp,
+    name: req.user.name,
+    transactionId: orderId,
+    orderId,
+    title: campaign.title,
+    endsAt: campaign.endsAt,
+    campaignId: String(campaign._id),
+    codes: tickets.map((t) => t.code),
+    amountText: `${(settings.currency && settings.currency.base) || 'PKR'} ${quantity * campaign.ticketPrice}`,
+    isTest: true,
+  }).catch(() => {});
 
   res.status(201).json({
     order: {

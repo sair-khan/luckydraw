@@ -4,94 +4,95 @@ const mongoose = require('mongoose');
 
 const { Schema } = mongoose;
 
+const ORDER_STATUS = ['pending', 'submitted', 'processing', 'approved', 'rejected', 'cancelled'];
+
 /**
- * Order lifecycle (manual payment verification):
+ * A ticket order paid manually (bank transfer / Easypaisa / JazzCash).
  *
- *   awaiting_payment --(player sends proof)--> submitted --(admin approves)--> approved   (tickets issued)
- *        |                                         |
- *        |--(timeout)--> expired                   |--(admin rejects)--> rejected
- *        |--(player cancels)--> cancelled          |--(sales close / campaign cancelled)--> refund_due --> refunded
+ *   pending    -> order placed, waiting for the buyer to pay and send proof
+ *   submitted  -> buyer sent the transaction details, waiting for the admin
+ *   processing -> (internal, a few ms) admin approval in progress
+ *   approved   -> admin verified the money; tickets were issued; slip available
+ *   rejected   -> admin could not verify the payment
+ *   cancelled  -> buyer cancelled before approval
  *
- * "approving" is a short internal lock while tickets are being issued.
- * Tickets (and their numbers) exist ONLY for approved orders.
+ * Ticket numbers are only reserved at approval time, so unpaid orders never
+ * block inventory and numbers stay contiguous for the provably fair draw.
  */
-const ORDER_STATUS = [
-  'awaiting_payment',
-  'submitted',
-  'approving',
-  'approved',
-  'rejected',
-  'expired',
-  'cancelled',
-  'refund_due',
-  'refunded',
-];
-
-const methodSnapshotSchema = new Schema(
-  {
-    type: String,
-    title: String,
-    accountTitle: String,
-    accountNumber: String,
-    bankName: String,
-    iban: String,
-    branch: String,
-    instructions: String,
-  },
-  { _id: false }
-);
-
-const proofSchema = new Schema(
-  {
-    transactionId: { type: String, trim: true, uppercase: true, maxlength: 60, index: true },
-    senderName: { type: String, trim: true, maxlength: 80 },
-    senderAccount: { type: String, trim: true, maxlength: 60 },
-    note: { type: String, trim: true, maxlength: 500 },
-    screenshot: { type: String, select: false }, // data URL, only loaded on request
-    hasScreenshot: { type: Boolean, default: false },
-    submittedAt: Date,
-  },
-  { _id: false }
-);
-
 const orderSchema = new Schema(
   {
-    orderNumber: { type: String, required: true, unique: true },
+    orderId: { type: String, required: true, unique: true }, // also the payment reference the buyer writes in the transfer note
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     campaign: { type: Schema.Types.ObjectId, ref: 'Campaign', required: true, index: true },
 
+    // Details the buyer typed on the Buy Ticket page.
+    contact: {
+      name: { type: String, trim: true, maxlength: 100 },
+      accountNumber: { type: String, trim: true, maxlength: 40 }, // the buyer's own account / wallet number
+      phone: { type: String, trim: true, maxlength: 30 }, // only on orders placed before accountNumber replaced it
+      whatsapp: { type: String, trim: true, maxlength: 20 }, // "+923001234567": the confirmation is sent here
+    },
+
+    // Result of the automatic WhatsApp confirmation (shown to admins, who can resend it).
+    whatsappNotice: {
+      status: { type: String, enum: ['sent', 'failed', 'skipped'] },
+      at: Date,
+      error: String,
+      messageId: String,
+    },
+
     quantity: { type: Number, required: true, min: 1 },
-    unitPrice: { type: Number, required: true, min: 0 }, // in the campaign currency
-    currency: { type: String, required: true, uppercase: true }, // campaign currency
-    amount: { type: Number, required: true, min: 0 }, // quantity * unitPrice, campaign currency
+    unitPrice: { type: Number, required: true, min: 0 }, // in the base currency
+    baseAmount: { type: Number, required: true, min: 0 }, // quantity * unitPrice, base currency
+    baseCurrency: { type: String, required: true },
 
-    // What the player actually has to send, in the payment method's currency.
-    paymentMethod: { type: Schema.Types.ObjectId, ref: 'PaymentMethod' },
-    method: { type: methodSnapshotSchema }, // snapshot: later edits to the account do not change old orders
-    payCurrency: { type: String, uppercase: true },
-    payAmount: { type: Number },
-    exchangeRate: { type: Number }, // campaign currency -> pay currency at order time
+    // What the buyer is asked to pay: converted with the admin's rate at order time (snapshot).
+    currency: {
+      code: { type: String, required: true },
+      rate: { type: Number, required: true },
+      amount: { type: Number, required: true },
+    },
 
-    status: { type: String, enum: ORDER_STATUS, default: 'awaiting_payment', index: true },
-    proof: { type: proofSchema, default: () => ({}) },
-    expiresAt: { type: Date },
+    // Snapshot of the account the buyer was told to pay.
+    method: {
+      type: { type: String, required: true },
+      label: String,
+      accountTitle: String,
+      accountNumber: String,
+      bankName: String,
+      iban: String,
+      branch: String,
+      instructions: String,
+    },
 
-    reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
-    reviewedAt: Date,
-    rejectReason: { type: String, trim: true, maxlength: 300 },
-    adminNote: { type: String, trim: true, maxlength: 500 },
+    status: { type: String, enum: ORDER_STATUS, default: 'pending', index: true },
 
+    proof: {
+      txnId: { type: String, index: true },
+      senderBank: String,
+      senderName: String,
+      senderAccount: String,
+      note: String,
+      submittedAt: Date,
+    },
+
+    review: {
+      by: { type: Schema.Types.ObjectId, ref: 'User' },
+      at: Date,
+      reason: String,
+    },
+
+    receiptNo: { type: String, index: true, sparse: true },
+    successTxnId: { type: String, unique: true, sparse: true }, // our own unique ID, one per payment order
+    firstNumber: Number,
+    lastNumber: Number,
     approvedAt: Date,
-    refundedAt: Date,
-    firstTicket: Number,
-    lastTicket: Number,
+    isTest: { type: Boolean, default: false }, // paid through the TEST gateway, no real money
   },
   { timestamps: true }
 );
 
 orderSchema.index({ status: 1, createdAt: -1 });
-orderSchema.index({ campaign: 1, status: 1 });
-orderSchema.index({ status: 1, expiresAt: 1 });
 
 module.exports = mongoose.model('Order', orderSchema);
 module.exports.ORDER_STATUS = ORDER_STATUS;

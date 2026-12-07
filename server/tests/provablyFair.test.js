@@ -54,7 +54,7 @@ test('changing entropy or seed changes the result', () => {
   assert.notDeepEqual(a, c);
 });
 
-test('can award a prize to every ticket (winners == tickets) and rejects too few tickets', () => {
+test('can award a prize to every ticket, and awards the best prizes when tickets are fewer', () => {
   const { serverSeed } = pf.createCommitment();
   const all = pf.selectWinners({
     serverSeed,
@@ -62,7 +62,11 @@ test('can award a prize to every ticket (winners == tickets) and rejects too few
     totalTickets: 31,
   });
   assert.equal(new Set(all.map((w) => w.ticketNumber)).size, 31);
-  assert.throws(() => pf.selectWinners({ serverSeed, ...base, totalTickets: 30 }), /Not enough tickets/);
+  const fewer = pf.selectWinners({ serverSeed, ...base, totalTickets: 5 });
+  assert.equal(fewer.length, 5);
+  assert.equal(new Set(fewer.map((w) => w.ticketNumber)).size, 5);
+  assert.equal(fewer[0].prizeTier, 1);
+  assert.throws(() => pf.selectWinners({ serverSeed, ...base, totalTickets: 0 }), /positive integer/);
 });
 
 test('distribution sanity: first prize is roughly uniform across tickets', () => {

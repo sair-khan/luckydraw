@@ -3,6 +3,7 @@ import api, { getError } from '../api/client.js';
 import { verifyDrawInBrowser, sha256Hex } from '../lib/verify.js';
 import Spinner, { ErrorBox } from './Spinner.jsx';
 import { entropyLink } from './FairnessPanel.jsx';
+import Icon from './Icon.jsx';
 
 /**
  * Independent verification tool. All cryptography runs in the player's browser (Web Crypto);
@@ -14,6 +15,7 @@ export default function VerifyPanel({ campaignId, initialData }) {
   const [seedInput, setSeedInput] = useState(initialData?.serverSeed || '');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
+  const [runError, setRunError] = useState('');
   const [liveHash, setLiveHash] = useState('');
 
   useEffect(() => {
@@ -36,8 +38,13 @@ export default function VerifyPanel({ campaignId, initialData }) {
     async (override) => {
       if (!data) return;
       setRunning(true);
+      setRunError('');
       try {
         setResult(await verifyDrawInBrowser(data, { serverSeed: override ?? seedInput }));
+      } catch (err) {
+        // Show the problem instead of failing silently.
+        setResult(null);
+        setRunError(`Verification could not run: ${err?.message || err}`);
       } finally {
         setRunning(false);
       }
@@ -52,7 +59,9 @@ export default function VerifyPanel({ campaignId, initialData }) {
       setLiveHash('');
       return undefined;
     }
-    sha256Hex(seedInput.trim()).then((h) => !cancelled && setLiveHash(h));
+    sha256Hex(seedInput.trim())
+      .then((h) => !cancelled && setLiveHash(h))
+      .catch(() => !cancelled && setLiveHash(''));
     return () => {
       cancelled = true;
     };
@@ -132,6 +141,8 @@ export default function VerifyPanel({ campaignId, initialData }) {
         {running ? 'Verifying in your browser...' : 'Run verification'}
       </button>
 
+      <ErrorBox message={runError} />
+
       {!data.seedRevealed && (
         <p className="text-sm text-amber-200/80">
           The seed is revealed automatically once the draw completes. Until then you can only confirm the commitment
@@ -162,7 +173,8 @@ export default function VerifyPanel({ campaignId, initialData }) {
           {result.error && <ErrorBox message={result.error} />}
           {result.allOk && (
             <div className="rounded-xl border border-emerald-400/40 bg-emerald-400/10 p-4 text-center font-semibold text-emerald-200">
-              ✅ Draw verified. The results were not manipulated.
+              <Icon name="shield" size={18} className="mr-2 inline" />
+              Draw verified. The results were not manipulated.
             </div>
           )}
           {result.complete && result.recomputed?.length > 0 && (

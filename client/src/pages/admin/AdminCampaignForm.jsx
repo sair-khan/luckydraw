@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import api, { getError } from '../../api/client.js';
 import Spinner, { ErrorBox } from '../../components/Spinner.jsx';
 import { money, num } from '../../lib/format.js';
+import Icon from '../../components/Icon.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
 const toLocalInput = (date) => {
@@ -131,7 +132,7 @@ export default function AdminCampaignForm() {
   if (loading) return <Spinner label="Loading campaign..." />;
 
   return (
-    <div className="container-page max-w-4xl py-10">
+    <div className="max-w-4xl">
       <Link to={editing ? `/admin/campaigns/${id}` : '/admin'} className="mb-4 inline-block text-sm text-slate-400 hover:text-white">
         ← Back
       </Link>
@@ -214,8 +215,8 @@ export default function AdminCampaignForm() {
                   <input type="number" min="0" step="0.01" required disabled={locked} className="input" value={p.costPerUnit} onChange={setPrize(i, 'costPerUnit')} />
                 </div>
                 {!locked && form.prizes.length > 1 && (
-                  <button type="button" className="btn-ghost h-10 px-3 text-rose-300" onClick={() => removePrize(i)} aria-label="Remove tier">
-                    ✕
+                  <button type="button" className="btn-ghost h-10 px-3 text-rose-300" onClick={() => removePrize(i)} aria-label="Remove tier" title="Remove tier">
+                    <Icon name="x" size={16} />
                   </button>
                 )}
               </div>

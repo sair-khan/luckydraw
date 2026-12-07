@@ -163,13 +163,10 @@ function selectWinners({ serverSeed, publicEntropy, campaignId, totalTickets, pr
     throw new Error('totalTickets must be a positive integer');
   }
 
-  const slots = expandPrizeSlots(prizes);
-  if (slots.length === 0) throw new Error('At least one prize is required');
-  if (slots.length > totalTickets) {
-    throw new Error(
-      `Not enough tickets sold (${totalTickets}) to award ${slots.length} prizes`
-    );
-  }
+  const allSlots = expandPrizeSlots(prizes);
+  if (allSlots.length === 0) throw new Error('At least one prize is required');
+  // Fewer tickets than prizes: award the best prizes first, one per ticket.
+  const slots = allSlots.slice(0, totalTickets);
 
   const rng = new DeterministicRng(
     serverSeed,

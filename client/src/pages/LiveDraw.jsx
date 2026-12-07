@@ -7,6 +7,7 @@ import StatusBadge from '../components/StatusBadge.jsx';
 import Reel from '../components/Reel.jsx';
 import VerifyModal from '../components/VerifyModal.jsx';
 import { ordinalPrize } from '../lib/format.js';
+import Icon from '../components/Icon.jsx';
 
 /**
  * Live draw room  (/draw/live/:drawId)
@@ -137,7 +138,7 @@ export default function LiveDraw() {
     return (
       <div className="container-page flex justify-center py-20">
         <div className="card max-w-md space-y-4 p-8 text-center">
-          <div className="text-5xl">{denied ? '🔒' : '⚠️'}</div>
+          <Icon name={denied ? 'lock' : 'alert'} size={48} className="mx-auto text-amber-300" />
           <h1 className="text-2xl font-extrabold">
             {denied ? 'Ticket holders only' : gate.status === 'notfound' ? 'Draw not found' : 'Could not open the room'}
           </h1>
@@ -167,7 +168,10 @@ export default function LiveDraw() {
           <h1 className="mt-1 text-2xl font-black sm:text-3xl">Live draw</h1>
         </div>
         <div className="flex items-center gap-3">
-          <span className="chip bg-slate-800 text-slate-300">👥 {viewers} watching</span>
+          <span className="chip gap-1.5 bg-slate-800 text-slate-300">
+            <Icon name="users" size={14} />
+            {viewers} watching
+          </span>
           <StatusBadge status={phase === 'completed' ? 'completed' : phase === 'lobby' ? 'sales_closed' : 'live'} />
         </div>
       </div>
@@ -177,7 +181,7 @@ export default function LiveDraw() {
         <section className="card flex min-h-[26rem] flex-col items-center justify-center gap-6 p-6 text-center sm:p-10">
           {phase === 'lobby' && (
             <>
-              <div className="text-6xl">⏳</div>
+              <Icon name="clock" size={60} className="text-brand-200" />
               <h2 className="text-2xl font-extrabold">Waiting for the host to start the draw</h2>
               <p className="max-w-md text-slate-400">
                 Stay on this page. When the draw starts you will watch every winning number appear live, together
@@ -215,11 +219,11 @@ export default function LiveDraw() {
 
           {phase === 'completed' && (
             <>
-              <div className="text-6xl">🎉</div>
+              <Icon name="trophy" size={60} className="text-amber-300" />
               <h2 className="text-3xl font-black">The draw is complete!</h2>
               {myWins.length > 0 ? (
                 <div className="rounded-2xl border border-amber-300/50 bg-amber-300/10 px-6 py-4 text-amber-200">
-                  <div className="text-2xl font-black">YOU WON! 🏆</div>
+                  <div className="text-2xl font-black">YOU WON!</div>
                   <ul className="mt-2 text-sm">
                     {myWins.map((w) => (
                       <li key={w.slotIndex}>
@@ -232,7 +236,8 @@ export default function LiveDraw() {
                 <p className="text-slate-400">Better luck next time. You can verify the draw was fair below.</p>
               )}
               <button className="btn-gold" onClick={() => setShowVerify(true)}>
-                ✅ Verify this draw
+                <Icon name="shield" size={16} />
+                Verify this draw
               </button>
               <p className="max-w-md text-xs text-slate-500">
                 The secret server seed has now been revealed. Your browser will confirm that it matches the hash that
@@ -293,7 +298,10 @@ export default function LiveDraw() {
           </div>
 
           <div className="card space-y-2 p-5 text-xs text-slate-400">
-            <h3 className="text-sm font-bold text-white">🔒 Locked before the draw</h3>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-white">
+              <Icon name="lock" size={16} />
+              Locked before the draw
+            </h3>
             <p>Server hash published before ticket sales:</p>
             <code className="h-mono block rounded-lg bg-slate-950/70 p-2">{campaign.fairness.serverHash}</code>
           </div>

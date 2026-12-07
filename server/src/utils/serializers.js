@@ -56,6 +56,7 @@ function baseCampaign(c) {
           }
         : null,
       algorithmVersion: f.algorithmVersion,
+      reopenCount: f.reopenCount || 0,
     },
   };
 }

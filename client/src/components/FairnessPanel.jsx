@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { dateTime } from '../lib/format.js';
+import Icon from './Icon.jsx';
 
 function CopyButton({ text }) {
   const [copied, setCopied] = useState(false);
@@ -62,7 +63,10 @@ export default function FairnessPanel({ campaign, onVerify }) {
     <section className="card space-y-5 p-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold">🔒 Provably fair</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            <Icon name="lock" size={20} />
+            Provably fair
+          </h2>
           <p className="text-sm text-slate-400">
             The winner is decided by maths, not by the admin. You can check it yourself.
           </p>
@@ -71,6 +75,13 @@ export default function FairnessPanel({ campaign, onVerify }) {
           Verify draw
         </button>
       </div>
+
+      {f.reopenCount > 0 && (
+        <p className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+          Ticket sales were reopened after the draw inputs had been locked ({f.reopenCount}{' '}
+          {f.reopenCount === 1 ? 'time' : 'times'}).
+        </p>
+      )}
 
       <ol className="space-y-4">
         <Step n={1} title="Committed before any ticket was sold" done>

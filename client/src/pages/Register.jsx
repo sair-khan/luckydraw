@@ -3,12 +3,22 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getError } from '../api/client.js';
 import { ErrorBox } from '../components/Spinner.jsx';
+import OtpVerify from '../components/OtpVerify.jsx';
+import Icon from '../components/Icon.jsx';
+
+const METHODS = [
+  { id: 'email', label: 'Email', icon: 'mail', hint: 'We email you a 6-digit code.' },
+  { id: 'whatsapp', label: 'WhatsApp', icon: 'message', hint: 'We send a 6-digit code to your WhatsApp.' },
+  { id: 'sms', label: 'Phone', icon: 'phone', hint: 'We send a 6-digit code by SMS.' },
+];
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [form, setForm] = useState({ name: '', email: '', password: '' });
+  const [method, setMethod] = useState('email');
+  const [form, setForm] = useState({ name: '', contact: '', password: '' });
+  const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -17,8 +27,8 @@ export default function Register() {
     setBusy(true);
     setError('');
     try {
-      await register(form.name, form.email, form.password);
-      navigate(location.state?.from || '/', { replace: true });
+      const data = await register(form.name, method, form.contact, form.password);
+      setPending(data);
     } catch (err) {
       setError(getError(err));
     } finally {
@@ -27,35 +37,96 @@ export default function Register() {
   }
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const current = METHODS.find((m) => m.id === method);
+
+  function chooseMethod(id) {
+    setMethod(id);
+    setForm((f) => ({ ...f, contact: '' }));
+    setError('');
+  }
+
+  if (pending) {
+    return (
+      <div className="container-page flex justify-center py-16">
+        <OtpVerify
+          email={pending.email}
+          target={pending.target}
+          sentVia={pending.sentVia}
+          onBack={() => setPending(null)}
+          onDone={() => navigate(location.state?.from || '/', { replace: true })}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="container-page flex justify-center py-16">
       <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-8">
         <div>
           <h1 className="text-2xl font-extrabold">Create your account</h1>
-          <p className="text-sm text-slate-400">It takes less than a minute.</p>
+          <p className="text-sm text-slate-400">Choose how you want to sign up. It takes less than a minute.</p>
         </div>
         <ErrorBox message={error} />
+
+        <div role="radiogroup" aria-label="Sign up with" className="grid grid-cols-3 gap-2">
+          {METHODS.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="radio"
+              aria-checked={method === m.id}
+              onClick={() => chooseMethod(m.id)}
+              className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition ${
+                method === m.id
+                  ? 'border-amber-400/80 bg-amber-400/10 text-white'
+                  : 'border-slate-700 bg-slate-950/50 text-slate-300 hover:border-slate-500'
+              }`}
+            >
+              <Icon name={m.icon} size={22} />
+              {m.label}
+            </button>
+          ))}
+        </div>
+
         <div>
           <label className="label" htmlFor="name">
             Full name
           </label>
           <input id="name" required minLength={2} className="input" value={form.name} onChange={set('name')} />
         </div>
+
         <div>
-          <label className="label" htmlFor="email">
-            Email
+          <label className="label" htmlFor="contact">
+            {method === 'email' ? 'Email' : method === 'whatsapp' ? 'WhatsApp number' : 'Phone number'}
           </label>
-          <input
-            id="email"
-            type="email"
-            required
-            autoComplete="email"
-            className="input"
-            value={form.email}
-            onChange={set('email')}
-          />
+          {method === 'email' ? (
+            <input
+              id="contact"
+              key="email"
+              type="email"
+              required
+              autoComplete="email"
+              className="input"
+              value={form.contact}
+              onChange={set('contact')}
+            />
+          ) : (
+            <input
+              id="contact"
+              key="number"
+              type="tel"
+              required
+              autoComplete="tel"
+              pattern="[+0-9 \-]{10,20}"
+              placeholder="+923001234567"
+              className="input"
+              value={form.contact}
+              onChange={set('contact')}
+            />
+          )}
+          <p className="mt-1 text-xs text-slate-500">{current.hint}</p>
         </div>
+
         <div>
           <label className="label" htmlFor="password">
             Password
@@ -73,7 +144,7 @@ export default function Register() {
           <p className="mt-1 text-xs text-slate-500">At least 8 characters.</p>
         </div>
         <button className="btn-primary w-full py-3" disabled={busy}>
-          {busy ? 'Creating account...' : 'Sign up'}
+          {busy ? 'Sending code...' : 'Send verification code'}
         </button>
         <p className="text-center text-sm text-slate-400">
           Already registered?{' '}

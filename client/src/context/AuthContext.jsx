@@ -27,22 +27,35 @@ export function AuthProvider({ children }) {
   }, []);
 
   const login = useCallback(
-    async (email, password) => {
-      const { data } = await api.post('/auth/login', { email, password });
+    async (identifier, password) => {
+      const { data } = await api.post('/auth/login', { identifier, password });
       saveSession(data);
       return data.user;
     },
     [saveSession]
   );
 
-  const register = useCallback(
-    async (name, email, password) => {
-      const { data } = await api.post('/auth/register', { name, email, password });
+  // Sign-up does not log the person in; they must confirm the code first (verifyOtp).
+  // method: 'email' | 'whatsapp' | 'sms'; contact is the email or the mobile number.
+  const register = useCallback(async (name, method, contact, password) => {
+    const payload = method === 'email' ? { name, method, email: contact, password } : { name, method, number: contact, password };
+    const { data } = await api.post('/auth/register', payload);
+    return data;
+  }, []);
+
+  const verifyOtp = useCallback(
+    async (email, code) => {
+      const { data } = await api.post('/auth/verify-otp', { email, code });
       saveSession(data);
       return data.user;
     },
     [saveSession]
   );
+
+  const resendOtp = useCallback(async (email) => {
+    const { data } = await api.post('/auth/resend-otp', { email });
+    return data;
+  }, []);
 
   const logout = useCallback(() => {
     localStorage.removeItem('ld_token');
@@ -51,8 +64,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, isAdmin: user?.role === 'admin' }),
-    [user, loading, login, register, logout]
+    () => ({ user, loading, login, register, verifyOtp, resendOtp, logout, isAdmin: user?.role === 'admin' }),
+    [user, loading, login, register, verifyOtp, resendOtp, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
