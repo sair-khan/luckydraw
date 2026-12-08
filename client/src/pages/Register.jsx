@@ -52,6 +52,7 @@ export default function Register() {
           email={pending.email}
           target={pending.target}
           sentVia={pending.sentVia}
+          problems={pending.problems}
           onBack={() => setPending(null)}
           onDone={() => navigate(location.state?.from || '/', { replace: true })}
         />

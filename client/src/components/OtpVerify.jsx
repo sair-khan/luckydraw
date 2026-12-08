@@ -11,10 +11,11 @@ const where = {
 };
 
 /** Step 2 of sign-up: type the code, verify, and the account is logged in. */
-export default function OtpVerify({ email, target, sentVia = [], onDone, onBack }) {
+export default function OtpVerify({ email, target, sentVia = [], problems = [], onDone, onBack }) {
   const { verifyOtp, resendOtp } = useAuth();
   const [code, setCode] = useState('');
   const [via, setVia] = useState(sentVia);
+  const [issues, setIssues] = useState(problems);
   const [number, setNumber] = useState(target);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,7 @@ export default function OtpVerify({ email, target, sentVia = [], onDone, onBack 
     try {
       const data = await resendOtp(email);
       setVia(data.sentVia || []);
+      setIssues(data.problems || []);
       if (data.target) setNumber(data.target);
       setWait(60);
     } catch (err) {
@@ -62,6 +64,11 @@ export default function OtpVerify({ email, target, sentVia = [], onDone, onBack 
         <p className="text-sm text-slate-400">{message} It expires in 10 minutes.</p>
       </div>
       <ErrorBox message={error} />
+      {issues.length > 0 && (
+        <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
+          The message was not delivered. {issues.join(' ')}
+        </p>
+      )}
       <div>
         <label className="label" htmlFor="otp">
           Verification code

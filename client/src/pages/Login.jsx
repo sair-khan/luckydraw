@@ -28,7 +28,7 @@ export default function Login() {
         // Sign-up was never finished: send a fresh code and show the verify step.
         try {
           const sent = await resendOtp(d.identifier);
-          setPending({ email: d.identifier, target: sent.target, sentVia: sent.sentVia });
+          setPending({ email: d.identifier, target: sent.target, sentVia: sent.sentVia, problems: sent.problems });
         } catch (e2) {
           // Cooldown still running: the earlier code is valid, so go to the verify step anyway.
           setPending({ email: d.identifier, target: '', sentVia: [] });
@@ -48,6 +48,7 @@ export default function Login() {
           email={pending.email}
           target={pending.target}
           sentVia={pending.sentVia}
+          problems={pending.problems}
           onBack={() => setPending(null)}
           onDone={(u) => navigate(location.state?.from || (u.role === 'admin' ? '/admin' : '/'), { replace: true })}
         />
