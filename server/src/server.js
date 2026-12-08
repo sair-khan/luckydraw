@@ -19,6 +19,13 @@ async function main() {
 
   server.listen(config.port, () => {
     console.log(`[server] LuckDraw API listening on http://localhost:${config.port} (${config.nodeEnv})`);
+    const env = process.env;
+    const twilio = Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN);
+    console.log(
+      `[messages] email: ${env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS ? 'ready' : 'NOT set up'} | ` +
+        `whatsapp: ${String(env.WHATSAPP_PROVIDER || 'off').toLowerCase() === 'twilio' && twilio && env.TWILIO_WHATSAPP_FROM ? 'ready' : 'NOT set up'} | ` +
+        `sms: ${twilio && (env.TWILIO_SMS_FROM || env.TWILIO_MESSAGING_SERVICE_SID) ? 'ready' : 'NOT set up'}  (run: npm run test:message -- status)`
+    );
   });
 
   const shutdown = async (signal) => {

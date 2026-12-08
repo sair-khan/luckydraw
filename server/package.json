@@ -8,6 +8,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "test": "node --test",
+    "test:message": "node src/scripts/testMessage.js",
     "seed": "node src/scripts/seed.js",
     "seed:demo": "node src/scripts/seed.js --demo"
   },

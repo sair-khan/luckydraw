@@ -9,6 +9,7 @@ const rateLimit = require('express-rate-limit');
 const config = require('./config/env');
 const routes = require('./routes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
+const { ensureDB } = require('./config/db');
 
 const app = express();
 
@@ -17,6 +18,16 @@ app.use(helmet());
 app.use(cors({ origin: config.clientUrl, credentials: true }));
 app.use(express.json({ limit: '100kb' }));
 if (config.nodeEnv !== 'test') app.use(morgan(config.isProd ? 'combined' : 'dev'));
+
+// Friendly landing response so opening the API address in a browser is not a 404.
+app.get('/', (_req, res) =>
+  res.json({
+    name: 'LuckDraw API',
+    status: 'running',
+    health: '/api/health',
+    note: 'All endpoints live under /api (for example /api/campaigns).',
+  })
+);
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
@@ -32,6 +43,17 @@ app.use(
     message: { success: false, message: 'Too many attempts, please try again later' },
   })
 );
+
+// Serverless hosts never run server.js, so make sure MongoDB is connected before any API route.
+// Locally the connection already exists, so this returns immediately.
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await ensureDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 app.use('/api', routes);
 

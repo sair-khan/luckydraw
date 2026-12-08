@@ -46,10 +46,14 @@ function explainConnectionError(err) {
   hints.forEach((h) => console.error(`[db] hint: ${h}`));
 }
 
+let listenersAttached = false;
+let connecting = null;
+
 async function connectDB() {
-  mongoose.connection.on('connected', () => console.log('[db] MongoDB connected'));
-  mongoose.connection.on('error', (err) => console.error('[db] MongoDB error:', err.message));
-  mongoose.connection.on('disconnected', () => console.warn('[db] MongoDB disconnected'));
+  if (!listenersAttached) mongoose.connection.on('connected', () => console.log('[db] MongoDB connected'));
+  if (!listenersAttached) mongoose.connection.on('error', (err) => console.error('[db] MongoDB error:', err.message));
+  if (!listenersAttached) mongoose.connection.on('disconnected', () => console.warn('[db] MongoDB disconnected'));
+  listenersAttached = true;
 
   // A DNS hiccup is often temporary, so try a few times before giving up.
   const ATTEMPTS = 3;
@@ -74,8 +78,22 @@ async function connectDB() {
   return mongoose.connection;
 }
 
+/**
+ * Serverless-friendly connect (Vercel etc. never run server.js). Connects once per container and
+ * reuses the connection; concurrent requests share the same in-flight attempt.
+ */
+function ensureDB() {
+  if (mongoose.connection.readyState === 1) return Promise.resolve(mongoose.connection);
+  if (!connecting) {
+    connecting = connectDB().finally(() => {
+      connecting = null;
+    });
+  }
+  return connecting;
+}
+
 async function disconnectDB() {
   await mongoose.connection.close();
 }
 
-module.exports = { connectDB, disconnectDB };
+module.exports = { connectDB, ensureDB, disconnectDB };

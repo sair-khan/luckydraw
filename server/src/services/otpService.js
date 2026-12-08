@@ -6,7 +6,7 @@ const Otp = require('../models/Otp');
 const ApiError = require('../utils/ApiError');
 const wa = require('./whatsappService');
 const sms = require('./smsService');
-const { sendOtpEmail } = require('./notificationService');
+const { sendOtpEmailResult } = require('./notificationService');
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RECORD_TTL_MS = 60 * 60 * 1000;
@@ -17,23 +17,23 @@ const MAX_ATTEMPTS = 5;
 const hash = (code, userId) =>
   crypto.createHmac('sha256', String(config.jwtSecret)).update(`${userId}:${code}`).digest('hex');
 
-/** Sends the code. Returns the list of channels it went out on. Throws 503 if nothing could deliver it. */
+/**
+ * Sends the code. Returns { sent, problems }: the channels it went out on, and the reason for every channel
+ * that failed. Throws 503 (with the reason) if nothing could deliver it.
+ */
 async function deliver(user, code) {
   const mode = String(process.env.OTP_CHANNEL || 'auto').toLowerCase(); // auto | whatsapp | email | both
   const sent = [];
+  const problems = [];
 
-  const viaWhatsapp = async () => {
-    const r = await wa.sendOtp(user.whatsapp, code);
-    if (r.status === 'sent') sent.push('whatsapp');
-  };
-  const viaEmail = async () => {
-    if (await sendOtpEmail(user.email, user.name, code)) sent.push('email');
+  const track = (channel, label, r) => {
+    if (r.status === 'sent') sent.push(channel);
+    else problems.push(`${label}: ${r.error || 'not sent'}`);
   };
 
-  const viaSms = async () => {
-    const r = await sms.sendOtp(user.whatsapp, code);
-    if (r.status === 'sent') sent.push('sms');
-  };
+  const viaWhatsapp = async () => track('whatsapp', 'WhatsApp', await wa.sendOtp(user.whatsapp, code));
+  const viaEmail = async () => track('email', 'Email', await sendOtpEmailResult(user.email, user.name, code));
+  const viaSms = async () => track('sms', 'SMS', await sms.sendOtp(user.whatsapp, code));
 
   // The method chosen at sign-up decides where the code goes. Older accounts use OTP_CHANNEL.
   if (user.signupMethod === 'email') await viaEmail();
@@ -49,14 +49,16 @@ async function deliver(user, code) {
     if (!sent.length) await viaEmail();
   }
 
+  if (problems.length) console.warn(`[otp] could not deliver: ${problems.join(' | ')}`);
+
   if (!sent.length && process.env.NODE_ENV !== 'production') {
     console.log(`[otp] DEV ONLY - verification code for ${user.email} / ${user.whatsapp}: ${code}`);
     sent.push('console');
   }
   if (!sent.length) {
-    throw new ApiError(503, 'We could not send the verification code right now. Please try again shortly.');
+    throw new ApiError(503, `We could not send the verification code. ${problems.join(' ')}`.trim());
   }
-  return sent;
+  return { sent, problems };
 }
 
 /** Creates and sends a fresh code, enforcing cooldown and hourly limits. */

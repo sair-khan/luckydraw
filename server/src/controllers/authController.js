@@ -90,8 +90,8 @@ exports.register = asyncHandler(async (req, res) => {
     });
   }
 
-  const sentVia = await otp.issueCode(user);
-  res.status(201).json({ needsVerification: true, email: user.email, method, target: maskTarget(user), sentVia });
+  const { sent: sentVia, problems } = await otp.issueCode(user);
+  res.status(201).json({ needsVerification: true, email: user.email, method, target: maskTarget(user), sentVia, problems });
 });
 
 async function pendingUser(email) {
@@ -121,8 +121,8 @@ exports.verifyOtp = asyncHandler(async (req, res) => {
 
 exports.resendOtp = asyncHandler(async (req, res) => {
   const user = await pendingUser(req.body.email);
-  const sentVia = await otp.issueCode(user);
-  res.json({ ok: true, method: user.signupMethod || 'whatsapp', target: maskTarget(user), sentVia });
+  const { sent: sentVia, problems } = await otp.issueCode(user);
+  res.json({ ok: true, method: user.signupMethod || 'whatsapp', target: maskTarget(user), sentVia, problems });
 });
 
 exports.login = asyncHandler(async (req, res) => {

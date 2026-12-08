@@ -11,8 +11,10 @@ const { isPlaceholderEmail } = require('../utils/contact');
 
 let transporter = null;
 let warned = false;
+let lastProblem = '';
 
 function warnOnce(message) {
+  lastProblem = message.replace(/^Approval email not sent: /, '');
   if (warned) return;
   warned = true;
   console.warn(`[mail] ${message}`);
@@ -25,6 +27,7 @@ function getTransporter() {
     warnOnce('Approval email not sent: set SMTP_HOST, SMTP_USER and SMTP_PASS in server/.env.');
     return null;
   }
+  lastProblem = '';
   let nodemailer;
   try {
     // eslint-disable-next-line global-require
@@ -101,12 +104,15 @@ ${range ? `<tr><td>Numbers</td><td>${esc(range.replace('Ticket numbers: ', ''))}
   }
 }
 
-/** Verification code by email. Returns true when it was handed to the mail server, false when email is not set up. */
-async function sendOtpEmail(to, name, code) {
+/** True when SMTP_* values are filled in (does not prove they are correct). */
+const isMailConfigured = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+
+/** Verification code by email. Returns { status: 'sent' | 'failed' | 'skipped', error? }. Never throws. */
+async function sendOtpEmailResult(to, name, code) {
   try {
-    if (!to) return false;
+    if (!to) return { status: 'skipped', error: 'No email address' };
     const mail = getTransporter();
-    if (!mail) return false;
+    if (!mail) return { status: 'skipped', error: lastProblem || 'Email is not set up' };
     await mail.sendMail({
       from: process.env.MAIL_FROM || process.env.SMTP_USER,
       to,
@@ -114,11 +120,16 @@ async function sendOtpEmail(to, name, code) {
       text: `Hello ${name || 'there'},\n\nYour verification code is ${code}. It expires in 10 minutes.\nDo not share it with anyone.`,
       html: `<p>Hello ${esc(name || 'there')},</p><p>Your verification code is <b style="font-size:22px;letter-spacing:3px">${esc(code)}</b>.</p><p>It expires in 10 minutes. Do not share it with anyone.</p>`,
     });
-    return true;
+    return { status: 'sent' };
   } catch (err) {
     console.error('[mail] could not send the verification code:', err.message);
-    return false;
+    return { status: 'failed', error: `Email failed: ${String(err.message).slice(0, 200)}` };
   }
 }
 
-module.exports = { sendPaymentApproved, sendOtpEmail };
+/** Same as above but returns only true (sent) or false. */
+async function sendOtpEmail(to, name, code) {
+  return (await sendOtpEmailResult(to, name, code)).status === 'sent';
+}
+
+module.exports = { sendPaymentApproved, sendOtpEmail, sendOtpEmailResult, isMailConfigured };
