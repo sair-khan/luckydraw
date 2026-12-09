@@ -1,7 +1,13 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  // Local dev falls back to localhost. A production build falls back to the deployed API,
+  // so the live site works even if the VITE_ variables are not set on the host.
+  baseURL:
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.PROD
+      ? 'https://luckydraw-inky-omega.vercel.app/api'
+      : 'http://localhost:5000/api'),
   timeout: 20000,
 });
 

@@ -1,6 +1,8 @@
 import { io } from 'socket.io-client';
 
-const URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+const URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  (import.meta.env.PROD ? 'https://luckydraw-inky-omega.vercel.app' : 'http://localhost:5000');
 
 let socket = null;
 
