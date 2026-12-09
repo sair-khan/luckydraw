@@ -20,7 +20,7 @@ const drawService = require('../services/drawService');
 
 function initSockets(httpServer) {
   const io = new Server(httpServer, {
-    cors: { origin: config.clientUrl, credentials: true },
+    cors: { origin: require('../utils/corsOrigin').corsOrigin, credentials: true },
   });
   setIO(io);
 
