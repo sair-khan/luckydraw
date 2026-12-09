@@ -31,6 +31,25 @@ app.get('/', (_req, res) =>
 
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
+// Shows which verification-code channels are set up on THIS server. Only true/false, never the secrets.
+app.get('/api/health/otp', (_req, res) => {
+  const e = process.env;
+  const whatsappProvider = String(e.WHATSAPP_PROVIDER || 'off').toLowerCase();
+  res.json({
+    email: Boolean(e.SMTP_HOST && e.SMTP_USER && e.SMTP_PASS),
+    whatsapp:
+      whatsappProvider === 'twilio'
+        ? Boolean(e.TWILIO_ACCOUNT_SID && e.TWILIO_AUTH_TOKEN && e.TWILIO_WHATSAPP_FROM)
+        : whatsappProvider === 'meta'
+        ? Boolean(e.WHATSAPP_TOKEN && e.WHATSAPP_PHONE_NUMBER_ID)
+        : false,
+    sms: Boolean(e.TWILIO_ACCOUNT_SID && e.TWILIO_AUTH_TOKEN && (e.TWILIO_SMS_FROM || e.TWILIO_MESSAGING_SERVICE_SID)),
+    whatsappProvider,
+    production: config.isProd,
+    note: 'A channel that is false cannot send codes. Add its values in the Vercel server project and redeploy.',
+  });
+});
+
 // Basic abuse protection
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: true, legacyHeaders: false }));
 app.use(
