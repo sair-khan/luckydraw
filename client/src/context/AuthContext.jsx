@@ -57,6 +57,15 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
+  const googleLogin = useCallback(
+    async (credential) => {
+      const { data } = await api.post('/auth/google', { credential });
+      saveSession(data);
+      return data.user;
+    },
+    [saveSession]
+  );
+
   const logout = useCallback(() => {
     localStorage.removeItem('ld_token');
     setUser(null);
@@ -64,8 +73,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, verifyOtp, resendOtp, logout, isAdmin: user?.role === 'admin' }),
-    [user, loading, login, register, verifyOtp, resendOtp, logout]
+    () => ({ user, loading, login, register, verifyOtp, resendOtp, googleLogin, logout, isAdmin: user?.role === 'admin' }),
+    [user, loading, login, register, verifyOtp, resendOtp, googleLogin, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

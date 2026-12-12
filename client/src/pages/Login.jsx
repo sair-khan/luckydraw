@@ -7,6 +7,7 @@ import OtpVerify from '../components/OtpVerify.jsx';
 import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
 import Icon from '../components/Icon.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
+import GoogleButton, { GOOGLE_CLIENT_ID } from '../components/GoogleButton.jsx';
 
 export default function Login() {
   const { login, resendOtp } = useAuth();
@@ -95,6 +96,20 @@ export default function Login() {
           {busy ? 'Logging in...' : 'Log in'}
           {!busy && <Icon name="arrowRight" size={18} />}
         </button>
+        {GOOGLE_CLIENT_ID && (
+          <>
+            <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-slate-500">
+              <span className="h-px flex-1 bg-white/10" />
+              or
+              <span className="h-px flex-1 bg-white/10" />
+            </div>
+            <GoogleButton
+              text="signin_with"
+              onDone={(u) => navigate(location.state?.from || (u.role === 'admin' ? '/admin' : '/'), { replace: true })}
+              onError={setError}
+            />
+          </>
+        )}
         <p className="text-center text-sm text-slate-400">
           New here?{' '}
           <Link to="/register" state={location.state} className="font-semibold text-brand-300 hover:underline">

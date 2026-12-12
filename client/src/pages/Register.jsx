@@ -7,18 +7,12 @@ import OtpVerify from '../components/OtpVerify.jsx';
 import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
 import Icon from '../components/Icon.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
-
-const METHODS = [
-  { id: 'email', label: 'Email', icon: 'mail', hint: 'We email you a 6-digit code.' },
-  { id: 'whatsapp', label: 'WhatsApp', icon: 'message', hint: 'We send a 6-digit code to your WhatsApp.' },
-  { id: 'sms', label: 'Phone', icon: 'phone', hint: 'We send a 6-digit code by SMS.' },
-];
+import GoogleButton, { GOOGLE_CLIENT_ID } from '../components/GoogleButton.jsx';
 
 export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [method, setMethod] = useState('email');
   const [form, setForm] = useState({ name: '', contact: '', password: '' });
   const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
@@ -29,7 +23,7 @@ export default function Register() {
     setBusy(true);
     setError('');
     try {
-      const data = await register(form.name, method, form.contact, form.password);
+      const data = await register(form.name, 'email', form.contact, form.password);
       setPending(data);
     } catch (err) {
       setError(getError(err));
@@ -39,17 +33,35 @@ export default function Register() {
   }
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
-  const current = METHODS.find((m) => m.id === method);
 
-  function chooseMethod(id) {
-    setMethod(id);
-    setForm((f) => ({ ...f, contact: '' }));
-    setError('');
+  // With Google sign-in set up, only Google-verified emails can create an account.
+  if (GOOGLE_CLIENT_ID) {
+    return (
+      <AuthShell aside={false}>
+        <div className="card w-full max-w-md space-y-5 p-6 sm:p-8">
+          <AuthHeading icon="userPlus" title="Create your account">
+            Sign up with your Google account. Only real, Google-verified emails can join.
+          </AuthHeading>
+          <ErrorBox message={error} />
+          <GoogleButton
+            text="signup_with"
+            onDone={(u) => navigate(location.state?.from || (u.role === 'admin' ? '/admin' : '/'), { replace: true })}
+            onError={setError}
+          />
+          <p className="text-center text-sm text-slate-400">
+            Already registered?{' '}
+            <Link to="/login" state={location.state} className="font-semibold text-brand-300 hover:underline">
+              Log in
+            </Link>
+          </p>
+        </div>
+      </AuthShell>
+    );
   }
 
   if (pending) {
     return (
-      <AuthShell>
+      <AuthShell aside={false}>
         <OtpVerify
           email={pending.email}
           target={pending.target}
@@ -63,32 +75,12 @@ export default function Register() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell aside={false}>
       <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-6 sm:p-8">
         <AuthHeading icon="userPlus" title="Create your account">
-          Choose how you want to sign up. It takes less than a minute.
+          Enter your details to sign up. We will email you a 6-digit code to confirm your address.
         </AuthHeading>
         <ErrorBox message={error} />
-
-        <div role="radiogroup" aria-label="Sign up with" className="grid grid-cols-3 gap-2">
-          {METHODS.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={method === m.id}
-              onClick={() => chooseMethod(m.id)}
-              className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition ${
-                method === m.id
-                  ? 'border-brand-400/70 bg-brand-500/15 text-white shadow-[0_0_24px_-8px_rgba(139,92,246,0.8)]'
-                  : 'border-white/10 bg-slate-950/50 text-slate-300 hover:border-white/25'
-              }`}
-            >
-              <Icon name={m.icon} size={22} />
-              {m.label}
-            </button>
-          ))}
-        </div>
 
         <div>
           <label className="label" htmlFor="name">
@@ -99,34 +91,18 @@ export default function Register() {
 
         <div>
           <label className="label" htmlFor="contact">
-            {method === 'email' ? 'Email' : method === 'whatsapp' ? 'WhatsApp number' : 'Phone number'}
+            Email
           </label>
-          {method === 'email' ? (
-            <input
-              id="contact"
-              key="email"
-              type="email"
-              required
-              autoComplete="email"
-              className="input"
-              value={form.contact}
-              onChange={set('contact')}
-            />
-          ) : (
-            <input
-              id="contact"
-              key="number"
-              type="tel"
-              required
-              autoComplete="tel"
-              pattern="[+0-9 \-]{10,20}"
-              placeholder="+923001234567"
-              className="input"
-              value={form.contact}
-              onChange={set('contact')}
-            />
-          )}
-          <p className="mt-1 text-xs text-slate-500">{current.hint}</p>
+          <input
+            id="contact"
+            type="email"
+            required
+            autoComplete="email"
+            className="input"
+            value={form.contact}
+            onChange={set('contact')}
+          />
+          <p className="mt-1 text-xs text-slate-500">Use a real email address you can open. We send the code there.</p>
         </div>
 
         <div>
@@ -141,7 +117,7 @@ export default function Register() {
             value={form.password}
             onChange={set('password')}
           />
-          <p className="mt-1 text-xs text-slate-500">At least 8 characters.</p>
+          <p className="mt-1 text-xs text-slate-500">At least 8 characters, with letters and numbers.</p>
         </div>
         <button className="btn-primary w-full py-3" disabled={busy}>
           {busy ? 'Sending code...' : 'Send verification code'}

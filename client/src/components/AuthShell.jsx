@@ -6,8 +6,14 @@ const POINTS = [
   { icon: 'shield', title: 'Verify it yourself', text: 'After the draw, your own browser can recompute and confirm every winner.' },
 ];
 
-/** Split-screen layout shared by Login, Register and the OTP step. `children` is the form card. */
-export default function AuthShell({ children }) {
+/**
+ * Layout shared by Login, Register and the OTP step. `children` is the form card.
+ * With `aside={false}` the marketing panel is hidden and only the form is shown, centred.
+ */
+export default function AuthShell({ children, aside = true }) {
+  if (!aside) {
+    return <div className="container-page flex justify-center py-10 sm:py-16">{children}</div>;
+  }
   return (
     <div className="container-page grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[1fr_28rem] lg:gap-16">
       <aside className="relative hidden overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-brand-700/40 via-indigo-900/30 to-sky-700/20 p-10 lg:block">

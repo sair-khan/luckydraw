@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
@@ -7,8 +9,14 @@ const { signToken } = require('../middleware/auth');
 const { normalizeNumber } = require('../services/whatsappService');
 const otp = require('../services/otpService');
 const { placeholderEmail, isPlaceholderEmail } = require('../utils/contact');
+const { assertDeliverableEmail } = require('../utils/emailCheck');
 
-const SIGNUP_METHODS = ['email', 'whatsapp', 'sms'];
+// New accounts are created with an email address only; the email is confirmed with a one-time code.
+const SIGNUP_METHODS = ['email'];
+
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MS = 15 * 60 * 1000;
+let dummyHash = null; // used so a wrong email takes as long as a wrong password (no account probing by timing)
 
 const userView = (u) => ({
   id: String(u._id),
@@ -43,10 +51,14 @@ function emailCandidates(raw) {
 }
 
 exports.register = asyncHandler(async (req, res) => {
+  // Once Google sign-in is set up, accounts can only be created with a Google-verified email.
+  if (process.env.GOOGLE_CLIENT_ID) {
+    throw new ApiError(403, 'Please sign up with your Google account.');
+  }
   const { name, password } = req.body;
   const method = String(req.body.method || '');
   if (!SIGNUP_METHODS.includes(method)) {
-    throw new ApiError(400, 'Choose how you want to sign up: email, WhatsApp or phone number');
+    throw new ApiError(400, 'Sign up is available with an email address only');
   }
 
   // Email sign-ups use the email; WhatsApp / phone sign-ups use the number.
@@ -54,6 +66,8 @@ exports.register = asyncHandler(async (req, res) => {
   let number = null;
   if (method === 'email') {
     mail = String(req.body.email || '').trim().toLowerCase();
+    // Only real, reachable email addresses can create an account.
+    await assertDeliverableEmail(mail);
   } else {
     number = normalizeNumber(req.body.number);
     if (!number) {
@@ -138,8 +152,27 @@ exports.login = asyncHandler(async (req, res) => {
   }
 
   const user = query ? await User.findOne(query).select('+password') : null;
-  const ok = user && (await user.comparePassword(password));
-  if (!ok) throw new ApiError(401, 'Invalid email/mobile number or password');
+
+  if (user && user.lockUntil && user.lockUntil > new Date()) {
+    const mins = Math.ceil((user.lockUntil - new Date()) / 60000);
+    throw new ApiError(429, `Too many failed attempts. Please try again in ${mins} minute${mins === 1 ? '' : 's'}.`);
+  }
+
+  let ok = false;
+  if (user) {
+    ok = await user.comparePassword(password);
+  } else {
+    dummyHash = dummyHash || bcrypt.hashSync('not-a-real-password', 12);
+    await bcrypt.compare(String(password || ''), dummyHash);
+  }
+  if (!ok) {
+    if (user) {
+      const fails = (user.loginAttempts || 0) + 1;
+      const set = fails >= MAX_FAILED_LOGINS ? { loginAttempts: 0, lockUntil: new Date(Date.now() + LOCK_MS) } : { loginAttempts: fails };
+      await User.updateOne({ _id: user._id }, { $set: set });
+    }
+    throw new ApiError(401, 'Invalid email/mobile number or password');
+  }
   if (user.isActive === false) {
     throw new ApiError(403, 'This account has been suspended. Please contact support.');
   }
@@ -150,8 +183,65 @@ exports.login = asyncHandler(async (req, res) => {
     });
   }
 
-  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), loginAttempts: 0, lockUntil: null } });
 
+  res.json({ token: signToken(user), user: userView(user) });
+});
+
+/**
+ * POST /api/auth/google  { credential }
+ * Signs up or logs in with a Google account. Google itself confirms the email address belongs to the
+ * person, so only real, Google-verified emails can get in.
+ */
+exports.google = asyncHandler(async (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) throw new ApiError(503, 'Google sign-in is not set up on this server yet.');
+
+  const credential = String(req.body.credential || '');
+  if (!credential) throw new ApiError(400, 'Missing Google sign-in token');
+
+  let info;
+  try {
+    const r = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) throw new Error('rejected');
+    info = await r.json();
+  } catch {
+    throw new ApiError(401, 'Google could not confirm this sign-in. Please try again.');
+  }
+
+  const issuerOk = info.iss === 'accounts.google.com' || info.iss === 'https://accounts.google.com';
+  const verified = info.email_verified === true || info.email_verified === 'true';
+  if (info.aud !== clientId || !issuerOk || !verified || !info.email) {
+    throw new ApiError(401, 'This Google account could not be verified.');
+  }
+
+  const email = String(info.email).trim().toLowerCase();
+  let user = await User.findOne({ email: { $in: emailCandidates(email) } });
+
+  if (user) {
+    if (user.isActive === false) {
+      throw new ApiError(403, 'This account has been suspended. Please contact support.');
+    }
+    // Google has now confirmed this email, so an unfinished sign-up is complete.
+    if (user.pendingVerification) {
+      user.pendingVerification = false;
+      await user.save();
+    }
+  } else {
+    user = await User.create({
+      name: String(info.name || email.split('@')[0]).trim().slice(0, 80).padEnd(2, ' '),
+      email,
+      // No password is used for Google accounts; this is a random value nobody knows.
+      password: crypto.randomBytes(32).toString('hex'),
+      signupMethod: 'email',
+      role: 'user',
+      pendingVerification: false,
+    });
+  }
+
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), loginAttempts: 0, lockUntil: null } });
   res.json({ token: signToken(user), user: userView(user) });
 });
 

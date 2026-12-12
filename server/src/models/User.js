@@ -28,6 +28,9 @@ const userSchema = new mongoose.Schema(
     // Admins can suspend accounts; suspended users cannot log in or use existing tokens.
     isActive: { type: Boolean, default: true, index: true },
     lastLoginAt: { type: Date },
+    // Brute-force protection: too many wrong passwords lock the account for a short time.
+    loginAttempts: { type: Number, default: 0 },
+    lockUntil: { type: Date },
   },
   { timestamps: true }
 );

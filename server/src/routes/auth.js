@@ -10,19 +10,15 @@ router.post(
   '/register',
   [
     body('name').trim().isLength({ min: 2, max: 80 }).withMessage('Name must be 2-80 characters'),
-    body('method').isIn(['email', 'whatsapp', 'sms']).withMessage('Choose email, WhatsApp or phone number'),
-    body('email')
-      .if(body('method').custom((v) => v === 'email'))
-      .trim()
-      .isEmail()
-      .withMessage('A valid email is required')
-      .normalizeEmail(),
-    body('number')
-      .if(body('method').custom((v) => v !== 'email'))
-      .trim()
-      .isLength({ min: 8, max: 25 })
-      .withMessage('A valid mobile number is required'),
-    body('password').isLength({ min: 8, max: 128 }).withMessage('Password must be at least 8 characters'),
+    body('method').equals('email').withMessage('Sign up is available with an email address only'),
+    body('email').trim().isEmail().withMessage('A valid email is required').normalizeEmail(),
+    body('password')
+      .isLength({ min: 8, max: 128 })
+      .withMessage('Password must be at least 8 characters')
+      .matches(/[A-Za-z]/)
+      .withMessage('Password must contain at least one letter')
+      .matches(/\d/)
+      .withMessage('Password must contain at least one number'),
   ],
   validate,
   controller.register
@@ -58,6 +54,13 @@ router.post(
   ],
   validate,
   controller.login
+);
+
+router.post(
+  '/google',
+  [body('credential').isString().isLength({ min: 20, max: 5000 }).withMessage('Missing Google sign-in token')],
+  validate,
+  controller.google
 );
 
 router.get('/me', authenticate, controller.me);
