@@ -46,6 +46,14 @@ function getTransporter() {
   return transporter;
 }
 
+const BRAND = process.env.MAIL_FROM_NAME || 'Markhor LuckDraw';
+
+/** "Markhor LuckDraw" <address>: a named sender looks far more trustworthy to spam filters than a bare address. */
+function fromHeader() {
+  const raw = process.env.MAIL_FROM || process.env.SMTP_USER || '';
+  return raw.includes('<') ? raw : `"${BRAND}" <${raw}>`;
+}
+
 const esc = (s) =>
   String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -93,7 +101,8 @@ ${range ? `<tr><td>Numbers</td><td>${esc(range.replace('Ticket numbers: ', ''))}
 <p>Your tickets are now in the My Tickets page. Good luck!</p>`;
 
     await mail.sendMail({
-      from: process.env.MAIL_FROM || process.env.SMTP_USER,
+      from: fromHeader(),
+      replyTo: process.env.MAIL_REPLY_TO || undefined,
       to,
       subject: `Payment approved - order ${order.orderId}`,
       text,
@@ -113,12 +122,40 @@ async function sendOtpEmailResult(to, name, code) {
     if (!to) return { status: 'skipped', error: 'No email address' };
     const mail = getTransporter();
     if (!mail) return { status: 'skipped', error: lastProblem || 'Email is not set up' };
+    const who = name || 'there';
+    const text = [
+      `Hello ${who},`,
+      '',
+      `Use this code to finish creating your ${BRAND} account:`,
+      '',
+      code,
+      '',
+      'The code expires in 10 minutes.',
+      'If you did not sign up, you can ignore this email. Nobody can use your account without this code.',
+      '',
+      `- The ${BRAND} team`,
+    ].join('\n');
+    const html = `<!doctype html>
+<html lang="en"><body style="margin:0;padding:0;background:#f4f5fb">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5fb;padding:24px 0"><tr><td align="center">
+<table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background:#ffffff;border-radius:12px;font-family:Arial,Helvetica,sans-serif;color:#1e2547">
+<tr><td style="padding:28px 28px 8px"><div style="font-size:18px;font-weight:bold">${esc(BRAND)}</div></td></tr>
+<tr><td style="padding:8px 28px"><p style="margin:0 0 12px">Hello ${esc(who)},</p>
+<p style="margin:0 0 16px">Use this code to finish creating your account:</p>
+<div style="font-size:32px;font-weight:bold;letter-spacing:6px;text-align:center;background:#f4f5fb;border-radius:8px;padding:16px">${esc(code)}</div>
+<p style="margin:16px 0 0;font-size:14px;color:#555">The code expires in 10 minutes.</p></td></tr>
+<tr><td style="padding:16px 28px 28px;font-size:12px;color:#888">If you did not sign up, you can safely ignore this email. Nobody can use your account without this code.</td></tr>
+</table></td></tr></table></body></html>`;
+
     await mail.sendMail({
-      from: process.env.MAIL_FROM || process.env.SMTP_USER,
+      from: fromHeader(),
+      replyTo: process.env.MAIL_REPLY_TO || undefined,
       to,
-      subject: `Your Markhor LuckDraw verification code: ${code}`,
-      text: `Hello ${name || 'there'},\n\nYour verification code is ${code}. It expires in 10 minutes.\nDo not share it with anyone.`,
-      html: `<p>Hello ${esc(name || 'there')},</p><p>Your verification code is <b style="font-size:22px;letter-spacing:3px">${esc(code)}</b>.</p><p>It expires in 10 minutes. Do not share it with anyone.</p>`,
+      // Plain subject: putting the code in it is a common spam trigger.
+      subject: `${BRAND} account verification`,
+      text,
+      html,
+      headers: { 'X-Auto-Response-Suppress': 'All', 'Auto-Submitted': 'auto-generated' },
     });
     return { status: 'sent' };
   } catch (err) {
