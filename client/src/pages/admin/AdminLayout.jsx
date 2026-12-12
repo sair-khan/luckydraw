@@ -34,7 +34,9 @@ const ITEMS = [
 
 const itemClass = ({ isActive }) =>
   `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition lg:gap-2.5 lg:py-2.5 ${
-    isActive ? 'bg-brand-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+    isActive
+      ? 'bg-brand-500/15 text-white ring-1 ring-inset ring-brand-400/40 shadow-[0_0_24px_-10px_rgba(139,92,246,0.9)]'
+      : 'text-slate-300 hover:bg-white/[0.06] hover:text-white'
   }`;
 
 export default function AdminLayout() {
@@ -76,7 +78,7 @@ export default function AdminLayout() {
     <div className="container-page flex flex-col gap-4 py-4 sm:py-6 lg:flex-row lg:gap-6 lg:py-8">
       {/* Phones/tablets: a scrollable tab bar that stays under the site header. Desktop: side menu. */}
       <aside className="sticky top-16 z-30 -mx-4 sm:-mx-6 lg:static lg:mx-0 lg:w-60 lg:shrink-0">
-        <div className="border-y border-slate-800 bg-slate-950/90 p-2 backdrop-blur lg:card lg:sticky lg:top-24 lg:border lg:p-3">
+        <div className="border-y border-white/10 bg-slate-950/85 p-2 backdrop-blur-xl lg:card lg:sticky lg:top-24 lg:border lg:p-3">
           <div className="mb-2 hidden px-3 pt-2 text-xs font-bold uppercase tracking-widest text-slate-500 lg:block">
             Admin panel
           </div>
@@ -97,7 +99,7 @@ export default function AdminLayout() {
             ))}
             <Link
               to="/admin/campaigns/new"
-              className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-amber-400 px-3 py-2 text-sm font-semibold text-slate-900 lg:hidden"
+              className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-aurora-gradient px-3 py-2 text-sm font-semibold text-white lg:hidden"
             >
               <Icon name="plus" size={18} />
               New campaign

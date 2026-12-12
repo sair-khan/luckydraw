@@ -183,7 +183,7 @@ export default function Navbar() {
             type="button"
             aria-label="Close menu"
             tabIndex={-1}
-            className="fixed inset-x-0 bottom-0 top-16 z-30 animate-fadeIn bg-slate-950/70 backdrop-blur-sm"
+            className="absolute inset-x-0 top-full z-30 h-screen animate-fadeIn bg-slate-950/70 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           />
           <div

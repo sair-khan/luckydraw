@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getError } from '../api/client.js';
 import { ErrorBox } from './Spinner.jsx';
+import { AuthHeading } from './AuthShell.jsx';
 
 const where = {
   whatsapp: (n) => `We sent a 6-digit code to your WhatsApp ${n}.`,
@@ -58,11 +59,10 @@ export default function OtpVerify({ email, target, sentVia = [], problems = [], 
   const message = channel ? where[channel](number) : `Enter the code we sent for ${email}.`;
 
   return (
-    <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-8">
-      <div>
-        <h1 className="text-2xl font-extrabold">Verify your account</h1>
-        <p className="text-sm text-slate-400">{message} It expires in 10 minutes.</p>
-      </div>
+    <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-6 sm:p-8">
+      <AuthHeading icon="shield" title="Verify your account">
+        {message} It expires in 10 minutes.
+      </AuthHeading>
       <ErrorBox message={error} />
       {issues.length > 0 && (
         <p className="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
@@ -80,7 +80,7 @@ export default function OtpVerify({ email, target, sentVia = [], problems = [], 
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
-          className="input text-center text-2xl tracking-[0.5em]"
+          className="input py-4 text-center font-mono text-3xl tracking-[0.5em]"
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
           placeholder="------"

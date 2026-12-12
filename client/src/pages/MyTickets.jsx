@@ -15,7 +15,45 @@ function OrdersSection({ orders }) {
         <h2 className="text-lg font-bold">My orders & payments</h2>
         <p className="text-xs text-slate-500">Tickets appear below once your payment is verified.</p>
       </div>
-      <div className="overflow-x-auto">
+      {/* Phones: one card per order. Tablets and up: the table below. */}
+      <ul className="divide-y divide-slate-800 md:hidden">
+        {orders.map((o) => {
+          const meta = ORDER_STATUS_META[o.status] || { label: o.status, className: 'bg-slate-700 text-slate-200' };
+          return (
+            <li key={o.id} className="space-y-3 p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-mono text-xs font-semibold text-white">{o.orderId}</div>
+                  <div className="truncate text-sm text-slate-300">{o.campaign.title}</div>
+                  <div className="text-xs text-slate-500">{dateTime(o.createdAt)}</div>
+                </div>
+                <span className={`chip shrink-0 ${meta.className}`}>{meta.label}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-slate-400">
+                  {o.quantity} ticket{o.quantity === 1 ? '' : 's'}
+                </span>
+                <span className="font-semibold tabular-nums text-amber-200">
+                  {moneyIn(o.currency.amount, o.currency.code)}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                {o.status === 'approved' && (
+                  <Link to={`/receipt/${o.orderId}`} className="btn-gold flex-1 py-2">
+                    <Icon name="receipt" size={16} />
+                    Slip
+                  </Link>
+                )}
+                <Link to={`/orders/${o.orderId}`} className="btn-ghost flex-1 py-2">
+                  {o.status === 'pending' ? 'Pay now' : 'View'}
+                </Link>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="bg-slate-950/40 text-xs uppercase tracking-wide text-slate-500">
             <tr>
@@ -109,7 +147,10 @@ export default function MyTickets() {
 
   return (
     <div className="container-page py-10">
-      <h1 className="mb-6 text-3xl font-black">My tickets</h1>
+      <div className="mb-8">
+        <h1 className="text-3xl font-black">My tickets</h1>
+        <p className="mt-1 text-sm text-slate-400">Your orders, verified tickets and live draw rooms in one place.</p>
+      </div>
 
       {notice && (
         <div className="mb-6">
@@ -135,7 +176,7 @@ export default function MyTickets() {
 
       <div className="space-y-5">
         {groups.map((g) => (
-          <section key={g.campaign.id} className="card space-y-4 p-6">
+          <section key={g.campaign.id} className="card space-y-4 p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <Link to={`/campaigns/${g.campaign.id}`} className="text-xl font-bold hover:text-amber-200">
@@ -174,10 +215,10 @@ export default function MyTickets() {
                   title={`Order ${t.orderId}`}
                   className={`chip font-mono ${
                     t.isWinner
-                      ? 'bg-amber-400 text-slate-900'
+                      ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-slate-900 shadow-glowGold'
                       : t.paymentStatus === 'refunded'
                         ? 'bg-slate-800 text-slate-500 line-through'
-                        : 'bg-brand-500/20 text-brand-100'
+                        : 'bg-brand-500/15 text-brand-100 ring-1 ring-inset ring-brand-400/30'
                   }`}
                 >
                   {t.code}

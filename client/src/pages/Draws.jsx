@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import api, { getError } from '../api/client.js';
 import CampaignCard from '../components/CampaignCard.jsx';
-import Spinner, { ErrorBox } from '../components/Spinner.jsx';
+import { ErrorBox } from '../components/Spinner.jsx';
+import { CardGridSkeleton } from '../components/Skeleton.jsx';
+import Reveal from '../components/Reveal.jsx';
+import Icon from '../components/Icon.jsx';
 
 const TABS = [
   { id: 'all', label: 'All' },
@@ -49,20 +52,23 @@ export default function Draws() {
           <p className="text-sm text-slate-400">Pick a draw, buy tickets and watch the live show.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <input
-            className="input w-56"
-            placeholder="Search draws..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search draws"
-          />
+          <div className="relative">
+            <Icon name="search" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
+            <input
+              className="input w-full pl-10 sm:w-64"
+              placeholder="Search draws..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search draws"
+            />
+          </div>
           <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/60 p-1">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${
-                  tab === t.id ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-white'
+                  tab === t.id ? 'bg-aurora-gradient text-white shadow-glow' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {t.label}
@@ -73,15 +79,20 @@ export default function Draws() {
       </div>
 
       <ErrorBox message={error} />
-      {!campaigns && !error && <Spinner label="Loading draws..." />}
+      {!campaigns && !error && <CardGridSkeleton count={6} />}
 
       {campaigns && visible.length === 0 && (
-        <div className="card p-10 text-center text-slate-400">No draws match. Check back soon!</div>
+        <div className="card p-10 text-center text-slate-400">
+          <Icon name="search" size={32} className="mx-auto mb-3 text-brand-300" />
+          No draws match. Check back soon!
+        </div>
       )}
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {visible.map((c) => (
-          <CampaignCard key={c.id} campaign={c} />
+        {visible.map((c, i) => (
+          <Reveal key={c.id} delay={Math.min(i, 5) * 60}>
+            <CampaignCard campaign={c} />
+          </Reveal>
         ))}
       </div>
     </div>

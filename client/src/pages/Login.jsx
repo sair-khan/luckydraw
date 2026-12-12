@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getError } from '../api/client.js';
 import { ErrorBox } from '../components/Spinner.jsx';
 import OtpVerify from '../components/OtpVerify.jsx';
+import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
+import Icon from '../components/Icon.jsx';
 
 export default function Login() {
   const { login, resendOtp } = useAuth();
@@ -43,7 +45,7 @@ export default function Login() {
 
   if (pending) {
     return (
-      <div className="container-page flex justify-center py-16">
+      <AuthShell>
         <OtpVerify
           email={pending.email}
           target={pending.target}
@@ -52,17 +54,16 @@ export default function Login() {
           onBack={() => setPending(null)}
           onDone={(u) => navigate(location.state?.from || (u.role === 'admin' ? '/admin' : '/'), { replace: true })}
         />
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="container-page flex justify-center py-16">
-      <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-8">
-        <div>
-          <h1 className="text-2xl font-extrabold">Welcome back</h1>
-          <p className="text-sm text-slate-400">Log in to buy tickets and join live draws.</p>
-        </div>
+    <AuthShell>
+      <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-6 sm:p-8">
+        <AuthHeading icon="login" title="Welcome back">
+          Log in to buy tickets and join live draws.
+        </AuthHeading>
         <ErrorBox message={error} />
         <div>
           <label className="label" htmlFor="identifier">
@@ -93,6 +94,7 @@ export default function Login() {
         </div>
         <button className="btn-primary w-full py-3" disabled={busy}>
           {busy ? 'Logging in...' : 'Log in'}
+          {!busy && <Icon name="arrowRight" size={18} />}
         </button>
         <p className="text-center text-sm text-slate-400">
           New here?{' '}
@@ -101,6 +103,6 @@ export default function Login() {
           </Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

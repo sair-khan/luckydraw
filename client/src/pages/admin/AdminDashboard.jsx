@@ -4,14 +4,23 @@ import api, { getError } from '../../api/client.js';
 import Spinner, { ErrorBox } from '../../components/Spinner.jsx';
 import StatusBadge from '../../components/StatusBadge.jsx';
 import TrendChart from '../../components/TrendChart.jsx';
+import Icon from '../../components/Icon.jsx';
+import { Skeleton, StatSkeleton } from '../../components/Skeleton.jsx';
 import { dateTime, money, num, percent } from '../../lib/format.js';
 
-export function StatCard({ label, value, hint, tone = 'default' }) {
+export function StatCard({ label, value, hint, tone = 'default', icon }) {
   const toneClass =
     tone === 'good' ? 'text-emerald-300' : tone === 'bad' ? 'text-rose-300' : tone === 'gold' ? 'text-amber-300' : 'text-white';
   return (
-    <div className="card min-w-0 p-4 sm:p-5">
-      <div className="label">{label}</div>
+    <div className="card card-hover min-w-0 p-4 sm:p-5">
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <div className="label !mb-0">{label}</div>
+        {icon && (
+          <span className="icon-tile h-8 w-8 rounded-lg">
+            <Icon name={icon} size={16} />
+          </span>
+        )}
+      </div>
       <div className={`break-words text-xl font-black tabular-nums sm:text-3xl ${toneClass}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
     </div>
@@ -51,7 +60,7 @@ function Segmented({ options, value, onChange, getLabel }) {
             type="button"
             onClick={() => onChange(id)}
             className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
-              value === id ? 'bg-brand-600 text-white' : 'text-slate-400 hover:text-white'
+              value === id ? 'bg-aurora-gradient text-white shadow-glow' : 'text-slate-400 hover:text-white'
             }`}
           >
             {getLabel(o)}
@@ -191,7 +200,18 @@ export default function AdminDashboard() {
   );
 
   if (error) return <ErrorBox message={error} />;
-  if (!overview || !campaigns) return <Spinner label="Crunching the numbers..." />;
+  if (!overview || !campaigns)
+    return (
+      <div className="space-y-6" role="status" aria-label="Loading dashboard">
+        <Skeleton className="h-9 w-64" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <StatSkeleton key={i} />
+          ))}
+        </div>
+        <Skeleton className="h-80 w-full" />
+      </div>
+    );
 
   const t = overview.totals;
 
@@ -219,10 +239,11 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Total tickets sold" value={num(t.ticketsSold)} hint={`${t.campaigns} reportable campaigns`} />
-        <StatCard label="Total revenue" value={money(t.revenue)} tone="gold" hint="tickets sold × ticket price" />
-        <StatCard label="Total investment" value={money(t.investment)} hint="sum of all prize costs" />
+        <StatCard icon="ticket" label="Total tickets sold" value={num(t.ticketsSold)} hint={`${t.campaigns} reportable campaigns`} />
+        <StatCard icon="wallet" label="Total revenue" value={money(t.revenue)} tone="gold" hint="tickets sold × ticket price" />
+        <StatCard icon="gift" label="Total investment" value={money(t.investment)} hint="sum of all prize costs" />
         <StatCard
+          icon="trendingUp"
           label="Net profit"
           value={money(t.netProfit)}
           tone={t.netProfit >= 0 ? 'good' : 'bad'}

@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import Spinner from './components/Spinner.jsx';
 import Navbar from './components/Navbar.jsx';
 import Icon from './components/Icon.jsx';
@@ -48,13 +48,24 @@ function NotFound() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
+  // Fade/lift the page in on every navigation. The whole admin area shares one key so its side menu does not re-animate.
+  const pageKey = pathname.startsWith('/admin') ? 'admin' : pathname;
+
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main"
+        className="no-print sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to content
+      </a>
       {/* Sticky lives on this wrapper: a sticky header cannot move outside its parent box. */}
       <div className="no-print sticky top-0 z-40">
         <Navbar />
       </div>
-      <main className="flex-1">
+      <main id="main" className="flex-1">
+        <div key={pageKey} className="animate-pageIn">
         <Suspense fallback={<Spinner label="Loading..." />}>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -138,6 +149,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
         </Suspense>
+        </div>
       </main>
       <div className="no-print">
         <Footer />

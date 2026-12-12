@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getError } from '../api/client.js';
 import { ErrorBox } from '../components/Spinner.jsx';
 import OtpVerify from '../components/OtpVerify.jsx';
+import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
 import Icon from '../components/Icon.jsx';
 
 const METHODS = [
@@ -47,7 +48,7 @@ export default function Register() {
 
   if (pending) {
     return (
-      <div className="container-page flex justify-center py-16">
+      <AuthShell>
         <OtpVerify
           email={pending.email}
           target={pending.target}
@@ -56,17 +57,16 @@ export default function Register() {
           onBack={() => setPending(null)}
           onDone={() => navigate(location.state?.from || '/', { replace: true })}
         />
-      </div>
+      </AuthShell>
     );
   }
 
   return (
-    <div className="container-page flex justify-center py-16">
-      <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-8">
-        <div>
-          <h1 className="text-2xl font-extrabold">Create your account</h1>
-          <p className="text-sm text-slate-400">Choose how you want to sign up. It takes less than a minute.</p>
-        </div>
+    <AuthShell>
+      <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-6 sm:p-8">
+        <AuthHeading icon="userPlus" title="Create your account">
+          Choose how you want to sign up. It takes less than a minute.
+        </AuthHeading>
         <ErrorBox message={error} />
 
         <div role="radiogroup" aria-label="Sign up with" className="grid grid-cols-3 gap-2">
@@ -79,8 +79,8 @@ export default function Register() {
               onClick={() => chooseMethod(m.id)}
               className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-xs font-semibold transition ${
                 method === m.id
-                  ? 'border-amber-400/80 bg-amber-400/10 text-white'
-                  : 'border-slate-700 bg-slate-950/50 text-slate-300 hover:border-slate-500'
+                  ? 'border-brand-400/70 bg-brand-500/15 text-white shadow-[0_0_24px_-8px_rgba(139,92,246,0.8)]'
+                  : 'border-white/10 bg-slate-950/50 text-slate-300 hover:border-white/25'
               }`}
             >
               <Icon name={m.icon} size={22} />
@@ -93,7 +93,7 @@ export default function Register() {
           <label className="label" htmlFor="name">
             Full name
           </label>
-          <input id="name" required minLength={2} className="input" value={form.name} onChange={set('name')} />
+          <input id="name" required minLength={2} autoComplete="name" className="input" value={form.name} onChange={set('name')} />
         </div>
 
         <div>
@@ -146,6 +146,7 @@ export default function Register() {
         </div>
         <button className="btn-primary w-full py-3" disabled={busy}>
           {busy ? 'Sending code...' : 'Send verification code'}
+          {!busy && <Icon name="arrowRight" size={18} />}
         </button>
         <p className="text-center text-sm text-slate-400">
           Already registered?{' '}
@@ -154,6 +155,6 @@ export default function Register() {
           </Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

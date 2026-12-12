@@ -105,8 +105,8 @@ export default function TrendChart({ points, format = compact, tone = 'up' }) {
 
         {geo.ticks.map((t) => (
           <g key={t.v}>
-            <line x1={PAD.left} x2={width - PAD.right} y1={t.y} y2={t.y} stroke="#1e293b" strokeWidth="1" />
-            <text x={PAD.left - 8} y={t.y + 4} textAnchor="end" fontSize="11" fill="#64748b">
+            <line x1={PAD.left} x2={width - PAD.right} y1={t.y} y2={t.y} stroke="#1e2547" strokeWidth="1" />
+            <text x={PAD.left - 8} y={t.y + 4} textAnchor="end" fontSize="11" fill="#7581aa">
               {format(t.v)}
             </text>
           </g>
@@ -119,7 +119,7 @@ export default function TrendChart({ points, format = compact, tone = 'up' }) {
             y={HEIGHT - 8}
             textAnchor={i === 0 ? 'start' : i === geo.n - 1 ? 'end' : 'middle'}
             fontSize="11"
-            fill="#64748b"
+            fill="#7581aa"
           >
             {shortDate(points[i].date)}
           </text>
@@ -130,12 +130,12 @@ export default function TrendChart({ points, format = compact, tone = 'up' }) {
 
         {hc && (
           <g>
-            <line x1={hc[0]} x2={hc[0]} y1={PAD.top} y2={geo.base} stroke="#475569" strokeDasharray="4 4" />
-            <circle cx={hc[0]} cy={hc[1]} r="5" fill={color} stroke="#0f172a" strokeWidth="2" />
+            <line x1={hc[0]} x2={hc[0]} y1={PAD.top} y2={geo.base} stroke="#4a5580" strokeDasharray="4 4" />
+            <circle cx={hc[0]} cy={hc[1]} r="5" fill={color} stroke="#080b1d" strokeWidth="2" />
           </g>
         )}
         {!hc && geo.n > 0 && (
-          <circle cx={geo.coords[geo.n - 1][0]} cy={geo.coords[geo.n - 1][1]} r="4" fill={color} stroke="#0f172a" strokeWidth="2" />
+          <circle cx={geo.coords[geo.n - 1][0]} cy={geo.coords[geo.n - 1][1]} r="4" fill={color} stroke="#080b1d" strokeWidth="2" />
         )}
       </svg>
 

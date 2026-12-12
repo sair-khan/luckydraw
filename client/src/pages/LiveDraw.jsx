@@ -6,8 +6,9 @@ import Spinner from '../components/Spinner.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import Reel from '../components/Reel.jsx';
 import VerifyModal from '../components/VerifyModal.jsx';
-import { ordinalPrize } from '../lib/format.js';
+import { dateTime, num, ordinalPrize } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
+import Confetti from '../components/Confetti.jsx';
 
 /**
  * Live draw room  (/draw/live/:drawId)
@@ -157,6 +158,9 @@ export default function LiveDraw() {
 
   const campaign = info.campaign;
   const latestFirst = [...announced].sort((a, b) => b.slotIndex - a.slotIndex);
+  // Winner of the draw slot that is on the reel right now (announced by the server once the reel locks).
+  const justWon = current ? announced.find((w) => w.slotIndex === current.slotIndex) : null;
+  const eligible = totalTickets || info?.draw?.totalTickets || 0;
 
   return (
     <div className="container-page py-8">
@@ -176,9 +180,32 @@ export default function LiveDraw() {
         </div>
       </div>
 
+      <div className="mb-6 flex flex-wrap gap-2 text-xs">
+        {eligible > 0 && (
+          <span className="chip gap-1.5 bg-white/[0.05] text-slate-300 ring-1 ring-inset ring-white/10">
+            <Icon name="ticket" size={14} />
+            Eligible tickets: {num(eligible)}
+          </span>
+        )}
+        {campaign.endsAt && (
+          <span className="chip gap-1.5 bg-white/[0.05] text-slate-300 ring-1 ring-inset ring-white/10">
+            <Icon name="clock" size={14} />
+            Sales closed {dateTime(campaign.endsAt)}
+          </span>
+        )}
+        <Link
+          to={`/verify/${campaign.id}`}
+          className="chip gap-1.5 bg-brand-500/15 text-brand-200 ring-1 ring-inset ring-brand-400/30 hover:bg-brand-500/25"
+        >
+          <Icon name="shield" size={14} />
+          Public result verification
+        </Link>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         {/* ----------------------------- stage ----------------------------- */}
-        <section className="card flex min-h-[26rem] flex-col items-center justify-center gap-6 p-6 text-center sm:p-10">
+        <section className="card relative flex min-h-[26rem] flex-col items-center justify-center gap-6 overflow-hidden bg-[radial-gradient(60%_55%_at_50%_0%,rgba(139,92,246,0.28),transparent)] p-6 text-center sm:p-10">
+          {phase === 'completed' && <Confetti />}
           {phase === 'lobby' && (
             <>
               <Icon name="clock" size={60} className="text-brand-200" />
@@ -193,7 +220,7 @@ export default function LiveDraw() {
           {phase === 'countdown' && (
             <>
               <p className="text-sm font-bold uppercase tracking-[0.25em] text-amber-300">The draw begins in</p>
-              <div className="flex h-40 w-40 animate-pulseRing items-center justify-center rounded-full border-4 border-amber-300 text-8xl font-black text-white">
+              <div className="flex h-40 w-40 animate-pulseRing items-center justify-center rounded-full border-4 border-brand-400 bg-brand-500/10 font-display text-8xl font-black text-white shadow-glow">
                 {countdown ?? '…'}
               </div>
             </>
@@ -213,7 +240,27 @@ export default function LiveDraw() {
                 </h2>
               </div>
               <Reel value={reel} digits={digits} spinning={!reelLocked} locked={reelLocked} />
-              <p className="text-sm text-slate-400">{reelLocked ? 'We have a winner!' : 'Spinning...'}</p>
+              {justWon ? (
+                <div className="w-full max-w-sm animate-winnerGlow rounded-2xl border border-amber-300/50 bg-gradient-to-b from-amber-300/20 to-amber-300/5 p-5">
+                  <div className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-amber-300">
+                    <Icon name="trophy" size={16} />
+                    We have a winner
+                  </div>
+                  <div className="mt-3 flex animate-pop items-center justify-center gap-3">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-aurora-gradient font-display text-xl font-black text-white">
+                      {(justWon.winnerName || '?').trim().charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 text-left">
+                      <div className="truncate text-lg font-bold text-white">{justWon.winnerName}</div>
+                      <div className="text-xs text-slate-300">
+                        Entry <span className="font-mono font-bold text-amber-300">{justWon.ticketCode}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400">{reelLocked ? 'We have a winner!' : 'Spinning...'}</p>
+              )}
             </>
           )}
 
