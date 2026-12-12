@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client.js';
 import CampaignCard from '../components/CampaignCard.jsx';
-import Reel from '../components/Reel.jsx';
 import Reveal from '../components/Reveal.jsx';
 import CountUp from '../components/CountUp.jsx';
 import Icon from '../components/Icon.jsx';
@@ -55,61 +54,6 @@ const FAQ = [
     a: 'The reason is shown on your order page. If you think it is a mistake, contact us with your order reference and transaction ID.',
   },
 ];
-
-/** Decorative draw preview for the hero. Purely visual: it does not show real tickets or winners. */
-function HeroVisual() {
-  const [digits, setDigits] = useState('0427');
-  const [locked, setLocked] = useState(true);
-
-  useEffect(() => {
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    let tick = 0;
-    const timer = setInterval(() => {
-      tick = (tick + 1) % 40;
-      if (tick < 24) {
-        setLocked(false);
-        setDigits(String(Math.floor(Math.random() * 10000)).padStart(4, '0'));
-      } else {
-        setLocked(true);
-      }
-    }, 110);
-    return () => clearInterval(timer);
-  }, []);
-
-  return (
-    <div className="relative mx-auto w-full max-w-md animate-float" aria-hidden="true">
-      <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-tr from-brand-500/40 via-indigo-500/20 to-sky-400/30 blur-3xl" />
-      <div className="glass relative space-y-6 rounded-3xl p-6 sm:p-8">
-        <div className="flex items-center justify-between">
-          <span className="chip bg-rose-500/20 text-rose-300 ring-1 ring-inset ring-rose-400/30">
-            <span className="mr-1.5 h-2 w-2 animate-pulse rounded-full bg-rose-400" />
-            LIVE DRAW
-          </span>
-          <span className="text-xs font-semibold uppercase tracking-widest text-slate-400">Grand prize</span>
-        </div>
-
-        <div className="text-center">
-          <p className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-brand-200">Winning ticket</p>
-          <Reel value={Number(digits)} digits={4} spinning={!locked} locked={locked} />
-        </div>
-
-        <ul className="space-y-2.5 text-sm">
-          {['Seed committed before sales', 'Public randomness recorded', 'Verifiable by anyone'].map((t) => (
-            <li key={t} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-slate-200">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
-                <Icon name="check" size={14} strokeWidth={2.5} />
-              </span>
-              {t}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <span className="absolute -right-3 -top-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-300/40 bg-amber-400/15 text-amber-300 shadow-glowGold backdrop-blur">
-        <Icon name="trophy" size={28} />
-      </span>
-    </div>
-  );
-}
 
 function SectionHeading({ eyebrow, title, children, action }) {
   return (
@@ -207,7 +151,7 @@ export default function Home() {
     <div className="space-y-24 pb-8 sm:space-y-28">
       {/* ---------------------------------------------------------------- Hero */}
       <section className="relative">
-        <div className="container-page grid items-center gap-14 pb-4 pt-10 sm:pt-16 lg:grid-cols-[1.1fr_1fr]">
+        <div className="container-page pb-4 pt-10 sm:pt-16">
           <div>
             <span className="eyebrow">
               <Icon name="sparkles" size={14} />
@@ -250,8 +194,6 @@ export default function Home() {
               ))}
             </ul>
           </div>
-
-          <HeroVisual />
         </div>
       </section>
 

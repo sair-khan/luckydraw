@@ -4,6 +4,12 @@ import api, { getError } from '../../api/client.js';
 import Spinner, { ErrorBox } from '../../components/Spinner.jsx';
 import { money, num } from '../../lib/format.js';
 import Icon from '../../components/Icon.jsx';
+import { pickImageAsDataUrl } from '../../lib/image.js';
+
+// Quick choices for the prize type. "Other" lets the admin type any prize name.
+const PRIZE_TYPES = ['Car', 'Smartphone', 'Smartwatch', 'Laptop', 'Motorcycle', 'Cash prize'];
+const OTHER = 'Other';
+const typeOf = (name) => (PRIZE_TYPES.includes(name) ? name : OTHER);
 
 const pad = (n) => String(n).padStart(2, '0');
 const toLocalInput = (date) => {
@@ -11,7 +17,7 @@ const toLocalInput = (date) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const emptyPrize = (tier) => ({ tier, name: '', quantity: 1, costPerUnit: 0, description: '' });
+const emptyPrize = (tier) => ({ tier, name: '', quantity: 1, costPerUnit: 0, description: '', imageUrl: '' });
 
 const defaultForm = () => ({
   title: '',
@@ -22,9 +28,9 @@ const defaultForm = () => ({
   maxTicketsPerUser: 50,
   endsAt: toLocalInput(Date.now() + 24 * 60 * 60 * 1000),
   prizes: [
-    { tier: 1, name: 'Grand Prize - Car', quantity: 1, costPerUnit: 8000, description: '' },
-    { tier: 2, name: 'Smartphone', quantity: 10, costPerUnit: 300, description: '' },
-    { tier: 3, name: 'Smartwatch', quantity: 20, costPerUnit: 100, description: '' },
+    { tier: 1, name: 'Car', quantity: 1, costPerUnit: 8000, description: '', imageUrl: '' },
+    { tier: 2, name: 'Smartphone', quantity: 10, costPerUnit: 300, description: '', imageUrl: '' },
+    { tier: 3, name: 'Smartwatch', quantity: 20, costPerUnit: 100, description: '', imageUrl: '' },
   ],
 });
 
@@ -60,6 +66,7 @@ export default function AdminCampaignForm() {
             quantity: p.quantity,
             costPerUnit: p.costPerUnit,
             description: p.description || '',
+            imageUrl: p.imageUrl || '',
           })),
         });
       })
@@ -76,6 +83,30 @@ export default function AdminCampaignForm() {
       ...f,
       prizes: f.prizes.map((p, i) => (i === index ? { ...p, [key]: e.target.value } : p)),
     }));
+  const setPrizeFields = (index, fields) =>
+    setForm((f) => ({ ...f, prizes: f.prizes.map((p, i) => (i === index ? { ...p, ...fields } : p)) }));
+
+  // Choosing a prize type fills in its name. "Other" clears a preset name so the admin can type their own.
+  const choosePrizeType = (index, type) =>
+    setForm((f) => ({
+      ...f,
+      prizes: f.prizes.map((p, i) => {
+        if (i !== index) return p;
+        if (type !== OTHER) return { ...p, name: type };
+        return { ...p, name: PRIZE_TYPES.includes(p.name) ? '' : p.name };
+      }),
+    }));
+
+  async function choosePrizeImage(index, file) {
+    if (!file) return;
+    setError('');
+    try {
+      setPrizeFields(index, { imageUrl: await pickImageAsDataUrl(file) });
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   const addPrize = () => setForm((f) => ({ ...f, prizes: [...f.prizes, emptyPrize(f.prizes.length + 1)] }));
   const removePrize = (index) =>
     setForm((f) => ({
@@ -116,6 +147,7 @@ export default function AdminCampaignForm() {
           description: p.description,
           quantity: Number(p.quantity),
           costPerUnit: Number(p.costPerUnit),
+          imageUrl: p.imageUrl || '',
         })),
       };
       const res = editing
@@ -197,14 +229,22 @@ export default function AdminCampaignForm() {
 
           <div className="space-y-3">
             {form.prizes.map((p, i) => (
-              <div key={i} className="grid items-end gap-3 rounded-xl border border-slate-800 bg-slate-950/40 p-4 sm:grid-cols-[70px_1fr_100px_140px_auto]">
+              <div key={i} className="grid items-end gap-3 rounded-xl border border-slate-800 bg-slate-950/40 p-4 sm:grid-cols-[70px_150px_1fr_100px_140px_auto]">
                 <div>
                   <div className="label">Tier</div>
                   <div className="flex h-10 items-center justify-center rounded-xl bg-slate-800 font-bold">{i + 1}</div>
                 </div>
                 <div>
+                  <label className="label" htmlFor={`ptype-${i}`}>Prize type</label>
+                  <select id={`ptype-${i}`} className="input" disabled={locked} value={typeOf(p.name)} onChange={(e) => choosePrizeType(i, e.target.value)}>
+                    {[...PRIZE_TYPES, OTHER].map((t) => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className="label">Prize name</label>
-                  <input className="input" required disabled={locked} value={p.name} onChange={setPrize(i, 'name')} placeholder="e.g. Smartphone" />
+                  <input className="input" required disabled={locked} value={p.name} onChange={setPrize(i, 'name')} placeholder="e.g. Honda Civic 2026" />
                 </div>
                 <div>
                   <label className="label">Quantity</label>
@@ -219,6 +259,35 @@ export default function AdminCampaignForm() {
                     <Icon name="x" size={16} />
                   </button>
                 )}
+                <div className="flex flex-wrap items-center gap-3 sm:col-span-full">
+                  {p.imageUrl ? (
+                    <img src={p.imageUrl} alt={`Tier ${i + 1} prize`} className="h-16 w-24 rounded-lg object-cover ring-1 ring-white/10" />
+                  ) : (
+                    <div className="flex h-16 w-24 items-center justify-center rounded-lg bg-slate-900 text-xs text-slate-500 ring-1 ring-white/10">No picture</div>
+                  )}
+                  {!locked && (
+                    <>
+                      <label className="btn-ghost cursor-pointer">
+                        <Icon name="plus" size={16} />
+                        {p.imageUrl ? 'Change picture' : 'Add picture from gallery'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={(e) => {
+                            choosePrizeImage(i, e.target.files && e.target.files[0]);
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
+                      {p.imageUrl && (
+                        <button type="button" className="btn-ghost text-rose-300" onClick={() => setPrizeFields(i, { imageUrl: '' })}>
+                          Remove picture
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             ))}
           </div>

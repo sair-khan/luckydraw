@@ -16,7 +16,8 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors({ origin: require('./utils/corsOrigin').corsOrigin, credentials: true }));
-app.use(express.json({ limit: '100kb' }));
+// 4mb: admins can attach small prize pictures to a campaign (Vercel itself allows up to 4.5mb per request).
+app.use(express.json({ limit: '4mb' }));
 if (config.nodeEnv !== 'test') app.use(morgan(config.isProd ? 'combined' : 'dev'));
 
 // Friendly landing response so opening the API address in a browser is not a 404.

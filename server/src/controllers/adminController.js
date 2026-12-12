@@ -25,6 +25,18 @@ async function loadCampaign(id) {
 const drawRef = (d) => (d ? { id: String(d._id), status: d.status } : null);
 
 /** Copy only the fields an admin is allowed to set, with proper types. */
+// Prize pictures: a web address, or a small picture sent from the admin's gallery (shrunk by the browser).
+const MAX_IMAGE_CHARS = 600000;
+function cleanImage(value) {
+  const v = String(value || '').trim();
+  if (!v) return undefined;
+  if (v.length > MAX_IMAGE_CHARS) throw new ApiError(400, 'A prize picture is too large. Please choose a smaller image.');
+  if (!/^(https?:\/\/|data:image\/(jpeg|png|webp|gif);base64,)/i.test(v)) {
+    throw new ApiError(400, 'A prize picture must be an image file or an image link.');
+  }
+  return v;
+}
+
 function pickInput(body) {
   const out = {};
   const copy = (key, cast = (v) => v) => {
@@ -44,7 +56,7 @@ function pickInput(body) {
       description: p.description ? String(p.description) : undefined,
       quantity: Number(p.quantity),
       costPerUnit: Number(p.costPerUnit),
-      imageUrl: p.imageUrl ? String(p.imageUrl) : undefined,
+      imageUrl: cleanImage(p.imageUrl),
     }));
   }
   if (out.endsAt && Number.isNaN(out.endsAt.getTime())) throw new ApiError(400, 'endsAt is not a valid date');
