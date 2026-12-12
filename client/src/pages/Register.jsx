@@ -6,6 +6,7 @@ import { ErrorBox } from '../components/Spinner.jsx';
 import OtpVerify from '../components/OtpVerify.jsx';
 import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
 import Icon from '../components/Icon.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 const METHODS = [
   { id: 'email', label: 'Email', icon: 'mail', hint: 'We email you a 6-digit code.' },
@@ -132,13 +133,11 @@ export default function Register() {
           <label className="label" htmlFor="password">
             Password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             required
             minLength={8}
             autoComplete="new-password"
-            className="input"
             value={form.password}
             onChange={set('password')}
           />

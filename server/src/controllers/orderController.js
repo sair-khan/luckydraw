@@ -448,10 +448,11 @@ exports.adminApprove = asyncHandler(async (req, res) => {
     extra: { 'review.by': req.user._id, 'review.at': new Date() },
   });
 
-  // Tell the buyer by email. Runs in the background and never blocks or undoes the approval.
-  sendPaymentApproved(order);
-  // WhatsApp confirmation with transaction ID and ticket numbers, also in the background.
-  sendForOrder(order, tickets).catch(() => {});
+  // Tell the buyer by email. On Vercel a function stops as soon as it replies, so we wait for the email.
+  // sendPaymentApproved never throws, so a mail problem cannot undo the approval.
+  await sendPaymentApproved(order);
+  // WhatsApp confirmation with transaction ID and ticket numbers (awaited for the same reason).
+  await sendForOrder(order, tickets).catch(() => {});
 
   res.json({
     order: orderView(order, { buyer: order.user ? { name: order.user.name, email: order.user.email } : null }),

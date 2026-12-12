@@ -6,6 +6,7 @@ import { ErrorBox } from '../components/Spinner.jsx';
 import OtpVerify from '../components/OtpVerify.jsx';
 import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
 import Icon from '../components/Icon.jsx';
+import PasswordInput from '../components/PasswordInput.jsx';
 
 export default function Login() {
   const { login, resendOtp } = useAuth();
@@ -82,12 +83,10 @@ export default function Login() {
           <label className="label" htmlFor="password">
             Password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             required
             autoComplete="current-password"
-            className="input"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
