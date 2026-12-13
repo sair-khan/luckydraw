@@ -32,14 +32,16 @@ function OrderCard({ order, onChanged, setFlash }) {
   const open = order.status === 'pending' || order.status === 'submitted';
 
   async function approve() {
-    const ok = window.confirm(
-      `Approve ${order.orderId}?\n\nConfirm you have received ${moneyIn(order.currency.amount, order.currency.code)} ` +
-        `(transaction ${order.proof?.txnId || 'no ID given'}). ${order.quantity} ticket(s) will be issued immediately.`
+    // Safety check: look in your bank / wallet first, then type the amount that really arrived.
+    const typed = window.prompt(
+      `Approve ${order.orderId}?\n\nOpen your ${order.method?.label || 'bank / wallet'} and find the payment ` +
+        `(buyer's transaction ID: ${order.proof?.txnId || 'none given'}).\n\n` +
+        `Type the exact amount you RECEIVED in ${order.currency.code}. ${order.quantity} ticket(s) will be issued immediately.`
     );
-    if (!ok) return;
+    if (typed === null) return;
     setBusy(true);
     try {
-      const { data } = await api.post(`/admin/orders/${order.orderId}/approve`, {});
+      const { data } = await api.post(`/admin/orders/${order.orderId}/approve`, { receivedAmount: typed });
       setFlash({ ok: `Approved ${order.orderId}: ${data.tickets.length} ticket(s) issued, receipt ${data.order.receiptNo}.` });
       onChanged();
     } catch (err) {
@@ -240,6 +242,14 @@ export default function AdminOrders() {
     const t = setTimeout(load, q ? 300 : 0);
     return () => clearTimeout(t);
   }, [load, q]);
+
+  // New payments appear by themselves, without refreshing the page.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [load]);
 
   const changed = () => {
     load();

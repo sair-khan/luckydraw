@@ -47,7 +47,7 @@ export default function Login() {
 
   if (pending) {
     return (
-      <AuthShell>
+      <AuthShell aside={false}>
         <OtpVerify
           email={pending.email}
           target={pending.target}
@@ -61,7 +61,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell>
+    <AuthShell aside={false}>
       <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-6 sm:p-8">
         <AuthHeading icon="login" title="Welcome back">
           Log in to buy tickets and join live draws.

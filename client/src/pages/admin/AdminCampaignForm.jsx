@@ -6,10 +6,6 @@ import { money, num } from '../../lib/format.js';
 import Icon from '../../components/Icon.jsx';
 import { pickImageAsDataUrl } from '../../lib/image.js';
 
-// Quick choices for the prize type. "Other" lets the admin type any prize name.
-const PRIZE_TYPES = ['Car', 'Smartphone', 'Smartwatch', 'Laptop', 'Motorcycle', 'Cash prize'];
-const OTHER = 'Other';
-const typeOf = (name) => (PRIZE_TYPES.includes(name) ? name : OTHER);
 
 const pad = (n) => String(n).padStart(2, '0');
 const toLocalInput = (date) => {
@@ -85,17 +81,6 @@ export default function AdminCampaignForm() {
     }));
   const setPrizeFields = (index, fields) =>
     setForm((f) => ({ ...f, prizes: f.prizes.map((p, i) => (i === index ? { ...p, ...fields } : p)) }));
-
-  // Choosing a prize type fills in its name. "Other" clears a preset name so the admin can type their own.
-  const choosePrizeType = (index, type) =>
-    setForm((f) => ({
-      ...f,
-      prizes: f.prizes.map((p, i) => {
-        if (i !== index) return p;
-        if (type !== OTHER) return { ...p, name: type };
-        return { ...p, name: PRIZE_TYPES.includes(p.name) ? '' : p.name };
-      }),
-    }));
 
   async function choosePrizeImage(index, file) {
     if (!file) return;
@@ -229,18 +214,10 @@ export default function AdminCampaignForm() {
 
           <div className="space-y-3">
             {form.prizes.map((p, i) => (
-              <div key={i} className="grid items-end gap-3 rounded-xl border border-slate-800 bg-slate-950/40 p-4 sm:grid-cols-[70px_150px_1fr_100px_140px_auto]">
+              <div key={i} className="grid items-end gap-3 rounded-xl border border-slate-800 bg-slate-950/40 p-4 sm:grid-cols-[70px_1fr_100px_140px_auto]">
                 <div>
                   <div className="label">Tier</div>
                   <div className="flex h-10 items-center justify-center rounded-xl bg-slate-800 font-bold">{i + 1}</div>
-                </div>
-                <div>
-                  <label className="label" htmlFor={`ptype-${i}`}>Prize type</label>
-                  <select id={`ptype-${i}`} className="input" disabled={locked} value={typeOf(p.name)} onChange={(e) => choosePrizeType(i, e.target.value)}>
-                    {[...PRIZE_TYPES, OTHER].map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
-                  </select>
                 </div>
                 <div>
                   <label className="label">Prize name</label>

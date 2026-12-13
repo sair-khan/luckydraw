@@ -15,7 +15,7 @@ const { findActive } = require('../services/paymentMethodService');
 const PaymentRecord = require('../models/PaymentRecord');
 const testGateway = require('../services/testGateway');
 const { approveAndIssue } = require('../services/ticketIssueService');
-const { sendPaymentApproved } = require('../services/notificationService');
+const { sendPaymentApproved, sendNewPaymentAlert } = require('../services/notificationService');
 const { normalizeNumber, sendForOrder } = require('../services/whatsappService');
 
 const OPEN = ['pending', 'submitted'];
@@ -253,6 +253,9 @@ exports.submitProof = asyncHandler(async (req, res) => {
   if (!order.successTxnId) order.successTxnId = newTxnId(); // orders placed before IDs were added
   await order.save();
 
+  // Alert the admin by email. Awaited because a Vercel function stops as soon as it replies.
+  await sendNewPaymentAlert(order);
+
   res.json({ order: orderView(order) });
 });
 
@@ -439,6 +442,18 @@ exports.adminList = asyncHandler(async (req, res) => {
  * Verifies the payment: atomically reserves ticket numbers and issues the tickets.
  */
 exports.adminApprove = asyncHandler(async (req, res) => {
+  // Safety check against mistakes: the admin must type the exact amount that reached the account.
+  const target = await Order.findOne({ orderId: req.params.orderId }).select('currency');
+  if (!target) throw new ApiError(404, 'Order not found');
+  const expected = round2(target.currency.amount);
+  const received = round2(Number(String(req.body.receivedAmount == null ? '' : req.body.receivedAmount).replace(/,/g, '')));
+  if (!Number.isFinite(received) || received !== expected) {
+    throw new ApiError(
+      400,
+      `The amount you entered does not match this order (${target.currency.code} ${expected}). Check your account again before approving.`
+    );
+  }
+
   const { order, tickets } = await approveAndIssue({
     filter: { orderId: req.params.orderId },
     fromStatuses: OPEN,

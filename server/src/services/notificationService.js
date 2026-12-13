@@ -113,6 +113,46 @@ ${range ? `<tr><td>Numbers</td><td>${esc(range.replace('Ticket numbers: ', ''))}
   }
 }
 
+/**
+ * Tells the admin right away that a buyer has sent payment details, so nobody waits unnoticed.
+ * Goes to ADMIN_NOTIFY_EMAIL, or to the sending mailbox (SMTP_USER) if that is not set. Never throws.
+ */
+async function sendNewPaymentAlert(order) {
+  try {
+    const to = process.env.ADMIN_NOTIFY_EMAIL || process.env.SMTP_USER;
+    if (!to) return;
+    const mail = getTransporter();
+    if (!mail) return;
+    const p = order.proof || {};
+    const amount = `${order.currency.code} ${order.currency.amount}`;
+    const rows = [
+      ['Order', order.orderId],
+      ['Amount to receive', amount],
+      ['Paid to', order.method && order.method.label],
+      ['Buyer', order.contact && order.contact.name],
+      ['Sender bank / wallet', p.senderBank],
+      ['Sender name', p.senderName],
+      ['Sender account', p.senderAccount],
+      ['Bank transaction ID', p.txnId],
+    ].filter(([, v]) => v);
+    const text = `A buyer says they have paid. Check your account, then approve in the admin panel.\n\n${rows
+      .map(([k, v]) => `${k}: ${v}`)
+      .join('\n')}`;
+    const html = `<p><b>A buyer says they have paid.</b> Check your account, then approve in the admin panel.</p><table cellpadding="4">${rows
+      .map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`)
+      .join('')}</table>`;
+    await mail.sendMail({
+      from: fromHeader(),
+      to,
+      subject: `New payment to verify - ${order.orderId} (${amount})`,
+      text,
+      html,
+    });
+  } catch (err) {
+    console.error('[mail] could not send the new payment alert:', err.message);
+  }
+}
+
 /** True when SMTP_* values are filled in (does not prove they are correct). */
 const isMailConfigured = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
@@ -169,4 +209,4 @@ async function sendOtpEmail(to, name, code) {
   return (await sendOtpEmailResult(to, name, code)).status === 'sent';
 }
 
-module.exports = { sendPaymentApproved, sendOtpEmail, sendOtpEmailResult, isMailConfigured };
+module.exports = { sendPaymentApproved, sendNewPaymentAlert, sendOtpEmail, sendOtpEmailResult, isMailConfigured };
