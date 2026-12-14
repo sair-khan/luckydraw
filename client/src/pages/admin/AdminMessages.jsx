@@ -175,6 +175,17 @@ export default function AdminMessages() {
     return () => clearTimeout(t);
   }, [load, q]);
 
+  // New messages appear by themselves: the layout announces new data, and we also refresh every 8 seconds.
+  useEffect(() => {
+    const refresh = () => !document.hidden && load();
+    const timer = setInterval(refresh, 8000);
+    window.addEventListener('admin-new-data', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('admin-new-data', refresh);
+    };
+  }, [load]);
+
   const changed = () => {
     load();
     window.dispatchEvent(new Event('admin-counts-changed'));
