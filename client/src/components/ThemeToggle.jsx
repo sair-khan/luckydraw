@@ -22,7 +22,7 @@ function applyTheme(theme) {
   window.setTimeout(() => root.classList.remove('theme-fade'), 320);
 }
 
-/** Sun / moon button that switches the whole site between the dark and light theme. */
+/** Moon button: click once for dark mode, click again to go back to light mode. */
 export default function ThemeToggle({ className = '', withLabel = false }) {
   const [theme, setTheme] = useState(currentTheme);
 
@@ -56,7 +56,7 @@ export default function ThemeToggle({ className = '', withLabel = false }) {
       aria-pressed={isLight}
       title={label}
     >
-      <Icon name={isLight ? 'moon' : 'sun'} size={20} className={isLight ? 'text-brand-600' : 'text-amber-300'} />
+      <Icon name="moon" size={20} className={isLight ? 'text-brand-600' : 'text-amber-300'} />
       {withLabel && <span>{isLight ? 'Dark mode' : 'Light mode'}</span>}
     </button>
   );
