@@ -48,7 +48,7 @@ function Brand() {
       />
       <span className="flex flex-col leading-none">
         <span className="gradient-text font-display text-xl font-extrabold uppercase tracking-wider">Markhor</span>
-        <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.35em] text-slate-400">LuckDraw</span>
+        <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.35em] text-slate-400">LuckyDraw</span>
       </span>
     </Link>
   );
