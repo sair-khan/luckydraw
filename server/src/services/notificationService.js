@@ -123,17 +123,17 @@ async function sendContactReply({ to, name, subject, body, original, replyTo }) 
   const mail = getTransporter();
   if (!mail) return { ok: false, error: lastProblem || 'Email is not set up on the server (SMTP settings are missing).' };
   try {
-    const quoted = String(original || '').split('\n').map((l) => `> ${l}`).join('\n');
-    const text = `Hello ${name || ''},\n\n${body}\n\n--\n${BRAND}\n\nYour message:\n${quoted}`;
-    const html = `<p>Hello ${esc(name)},</p>
+    // Kept plain on purpose: no fake "Re:" thread, no quoted copy of their text and no heavy styling,
+    // because spam filters treat those as signs of a scam or a bulk mailing.
+    const text = `Hello ${name || ''},\n\n${body}\n\nRegards,\n${BRAND} support`;
+    const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5"><p>Hello ${esc(name)},</p>
 <div style="white-space:pre-line">${esc(body)}</div>
-<p style="color:#666">-- ${esc(BRAND)}</p>
-<blockquote style="border-left:3px solid #ccc;margin:16px 0;padding-left:12px;color:#666;white-space:pre-line"><b>Your message:</b>\n${esc(original)}</blockquote>`;
+<p>Regards,<br>${esc(BRAND)} support</p></div>`;
     await mail.sendMail({
       from: fromHeader(),
       replyTo: replyTo || process.env.MAIL_REPLY_TO || undefined,
       to,
-      subject: `Re: ${subject}`,
+      subject: `Our reply to your message: ${subject}`,
       text,
       html,
     });
