@@ -15,18 +15,20 @@ export default {
         display: ['"Plus Jakarta Sans"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
+        // The slate scale reads CSS variables (set in src/index.css) so the whole app can switch between
+        // the dark theme (default) and the light theme just by toggling the `light` class on <html>.
         slate: {
-          50: '#f5f7ff',
-          100: '#e9edfa',
-          200: '#d0d7ee',
-          300: '#aab4d6',
-          400: '#8893bb',
-          500: '#7581aa',
-          600: '#4a5580',
-          700: '#313a63',
-          800: '#1e2547',
-          900: '#121733',
-          950: '#080b1d',
+          50: 'rgb(var(--slate-50) / <alpha-value>)',
+          100: 'rgb(var(--slate-100) / <alpha-value>)',
+          200: 'rgb(var(--slate-200) / <alpha-value>)',
+          300: 'rgb(var(--slate-300) / <alpha-value>)',
+          400: 'rgb(var(--slate-400) / <alpha-value>)',
+          500: 'rgb(var(--slate-500) / <alpha-value>)',
+          600: 'rgb(var(--slate-600) / <alpha-value>)',
+          700: 'rgb(var(--slate-700) / <alpha-value>)',
+          800: 'rgb(var(--slate-800) / <alpha-value>)',
+          900: 'rgb(var(--slate-900) / <alpha-value>)',
+          950: 'rgb(var(--slate-950) / <alpha-value>)',
         },
         brand: {
           50: '#f5f3ff',

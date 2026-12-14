@@ -7,6 +7,15 @@
     <title>Markhor LuckDraw - Provably Fair Lucky Draws</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#080b1d" />
+    <script>
+      // Apply the saved theme before the page paints, so a light-theme visitor never sees a dark flash.
+      try {
+        if (localStorage.getItem('ld_theme') === 'light') {
+          document.documentElement.classList.add('light');
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f6f8ff');
+        }
+      } catch (e) {}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

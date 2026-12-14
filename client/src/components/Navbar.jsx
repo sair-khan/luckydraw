@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import CurrencySelect from './CurrencySelect.jsx';
 import Icon from './Icon.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 
 const iconButton = 'group relative flex h-10 w-10 items-center justify-center rounded-xl transition';
 
@@ -132,6 +133,7 @@ export default function Navbar() {
 
         {/* Desktop account area */}
         <div className="hidden items-center gap-2 lg:flex">
+          <ThemeToggle />
           <CurrencySelect />
           {user ? (
             <>
@@ -201,6 +203,7 @@ export default function Navbar() {
                 </NavLink>
               ))}
               <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
+                <ThemeToggle withLabel />
                 <CurrencySelect />
                 {user ? (
                   <div className="flex items-center gap-3">

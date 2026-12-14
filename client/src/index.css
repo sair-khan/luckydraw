@@ -8,6 +8,35 @@
    ===================================================================================== */
 
 @layer base {
+  /* Dark theme (default). Space-separated RGB so Tailwind opacity classes such as bg-slate-900/60 keep working. */
+  :root {
+    --slate-50: 245 247 255;
+    --slate-100: 233 237 250;
+    --slate-200: 208 215 238;
+    --slate-300: 170 180 214;
+    --slate-400: 136 147 187;
+    --slate-500: 117 129 170;
+    --slate-600: 74 85 128;
+    --slate-700: 49 58 99;
+    --slate-800: 30 37 71;
+    --slate-900: 18 23 51;
+    --slate-950: 8 11 29;
+  }
+  /* Light theme: the same scale, flipped, so every bg-slate-* / text-slate-* class adapts by itself. */
+  html.light {
+    --slate-50: 15 19 48;
+    --slate-100: 27 33 69;
+    --slate-200: 42 51 88;
+    --slate-300: 63 74 115;
+    --slate-400: 85 96 138;
+    --slate-500: 102 113 154;
+    --slate-600: 133 144 181;
+    --slate-700: 208 215 238;
+    --slate-800: 232 236 250;
+    --slate-900: 255 255 255;
+    --slate-950: 246 248 255;
+    color-scheme: light;
+  }
   html {
     color-scheme: dark;
     scroll-behavior: smooth;
@@ -180,6 +209,148 @@
     transition: background-color 0.15s;
   }
 }
+
+/* =====================================================================================
+   LIGHT THEME adjustments (everything below only applies when <html class="light">)
+   Colours that are written as white-on-dark in components are flipped to dark-on-light here.
+   ===================================================================================== */
+.theme-fade,
+.theme-fade * {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease !important;
+}
+
+html.light body::before,
+html.light body::after {
+  opacity: 0.22;
+}
+html.light ::selection {
+  background: rgba(124, 58, 237, 0.25);
+  color: #1b2145;
+}
+html.light * {
+  scrollbar-color: #b9c2de transparent;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: #b9c2de;
+}
+
+/* Text that is white in the dark theme becomes dark navy... */
+html.light .text-white {
+  color: #0f1330;
+}
+/* ...except on coloured buttons and badges, where white stays readable. */
+html.light :is(.bg-aurora-gradient, .bg-brand-500, .bg-brand-600, .bg-brand-700, .bg-rose-500, .bg-rose-600, .bg-emerald-500, .bg-emerald-600).text-white {
+  color: #fff;
+}
+html.light .text-slate-900 {
+  color: #121733;
+}
+html.light .btn-prize {
+  color: #121733;
+}
+
+/* Pale accent text needs a deeper shade on a light page. */
+html.light .text-brand-200 { color: #5b21b6; }
+html.light .text-brand-300 { color: #6d28d9; }
+html.light .text-brand-400 { color: #7c3aed; }
+html.light .text-amber-200 { color: #92400e; }
+html.light .text-amber-300 { color: #b45309; }
+html.light .text-sky-300 { color: #0369a1; }
+html.light .text-emerald-300 { color: #047857; }
+html.light .text-rose-300 { color: #be123c; }
+html.light .gradient-text {
+  background-image: linear-gradient(100deg, #6d28d9 0%, #4f46e5 50%, #0284c7 100%);
+}
+
+/* Translucent white layers (glass, hover tints, borders) become translucent navy. */
+html.light :is(
+    [class~="bg-white/5"], [class~="bg-white/10"], [class~="bg-white/[0.02]"], [class~="bg-white/[0.03]"],
+    [class~="bg-white/[0.04]"], [class~="bg-white/[0.05]"], [class~="bg-white/[0.06]"], [class~="bg-white/[0.08]"],
+    [class~="bg-white/[0.1]"]
+  ) {
+  background-color: rgba(30, 37, 71, 0.05);
+}
+html.light :is(
+    [class~="hover:bg-white/5"], [class~="hover:bg-white/10"], [class~="hover:bg-white/[0.04]"],
+    [class~="hover:bg-white/[0.06]"], [class~="hover:bg-white/[0.08]"], [class~="hover:bg-white/[0.1]"]
+  ):hover {
+  background-color: rgba(30, 37, 71, 0.09);
+}
+html.light :is(
+    [class~="border-white/5"], [class~="border-white/10"], [class~="border-white/15"], [class~="border-white/20"],
+    [class~="border-white/[0.08]"], [class~="border-y"][class~="border-white/10"]
+  ) {
+  border-color: rgba(30, 37, 71, 0.14);
+}
+html.light :is([class~="divide-white/10"], [class~="divide-white/5"]) > * + * {
+  border-color: rgba(30, 37, 71, 0.12);
+}
+html.light :is([class~="ring-white/10"], [class~="ring-white/5"], [class~="ring-white/20"]) {
+  --tw-ring-color: rgba(30, 37, 71, 0.14);
+}
+html.light .border-slate-800 { border-color: rgb(var(--slate-700)); }
+
+/* Component classes that carry their own white-alpha colours */
+html.light .card {
+  border-color: rgba(30, 37, 71, 0.12);
+  background-color: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 1px 2px rgba(30, 37, 71, 0.06), 0 14px 32px -20px rgba(30, 37, 71, 0.28);
+}
+html.light .glass {
+  border-color: rgba(30, 37, 71, 0.12);
+  background-color: rgba(255, 255, 255, 0.7);
+  box-shadow: 0 10px 28px -20px rgba(30, 37, 71, 0.3);
+}
+html.light .btn-ghost {
+  border-color: rgba(30, 37, 71, 0.16);
+  background-color: rgba(255, 255, 255, 0.75);
+  color: #1e2547;
+}
+html.light .btn-ghost:hover {
+  border-color: rgba(124, 58, 237, 0.55);
+  background-color: #fff;
+  color: #0f1330;
+}
+html.light .input {
+  border-color: rgba(30, 37, 71, 0.18);
+  background-color: #fff;
+  color: #121733;
+}
+html.light .input:hover { border-color: rgba(30, 37, 71, 0.32); }
+html.light .input:focus { border-color: #7c3aed; background-color: #fff; }
+html.light .eyebrow {
+  border-color: rgba(124, 58, 237, 0.3);
+  background-color: rgba(124, 58, 237, 0.08);
+  color: #5b21b6;
+}
+html.light .icon-tile {
+  border-color: rgba(124, 58, 237, 0.25);
+  background-image: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(56, 189, 248, 0.1));
+  color: #5b21b6;
+}
+html.light .section-title { color: #121733; }
+html.light .skeleton {
+  background-color: #e6eaf8;
+  background-image: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.7) 50%, transparent 80%);
+  background-size: 200% 100%;
+}
+
+/* Printed / on-screen paper (receipt) keeps the dark-theme palette so it always looks like white paper. */
+html.light .print-area {
+  --slate-50: 245 247 255;
+  --slate-100: 233 237 250;
+  --slate-200: 208 215 238;
+  --slate-300: 170 180 214;
+  --slate-400: 136 147 187;
+  --slate-500: 117 129 170;
+  --slate-600: 74 85 128;
+  --slate-700: 49 58 99;
+  --slate-800: 30 37 71;
+  --slate-900: 18 23 51;
+  --slate-950: 8 11 29;
+}
+html.light .print-area .text-white { color: #fff; }
+html.light .print-area .text-slate-900 { color: rgb(18 23 51); }
 
 /* Respect users who ask for less motion. */
 @media (prefers-reduced-motion: reduce) {
