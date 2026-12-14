@@ -116,6 +116,35 @@ ${range ? `<tr><td>Numbers</td><td>${esc(range.replace('Ticket numbers: ', ''))}
 }
 
 /**
+ * Sends the admin's reply to a Contact-page message. Unlike the other emails this one reports the result,
+ * so the admin sees at once if it could not be sent. Returns { ok, error }.
+ */
+async function sendContactReply({ to, name, subject, body, original, replyTo }) {
+  const mail = getTransporter();
+  if (!mail) return { ok: false, error: lastProblem || 'Email is not set up on the server (SMTP settings are missing).' };
+  try {
+    const quoted = String(original || '').split('\n').map((l) => `> ${l}`).join('\n');
+    const text = `Hello ${name || ''},\n\n${body}\n\n--\n${BRAND}\n\nYour message:\n${quoted}`;
+    const html = `<p>Hello ${esc(name)},</p>
+<div style="white-space:pre-line">${esc(body)}</div>
+<p style="color:#666">-- ${esc(BRAND)}</p>
+<blockquote style="border-left:3px solid #ccc;margin:16px 0;padding-left:12px;color:#666;white-space:pre-line"><b>Your message:</b>\n${esc(original)}</blockquote>`;
+    await mail.sendMail({
+      from: fromHeader(),
+      replyTo: replyTo || process.env.MAIL_REPLY_TO || undefined,
+      to,
+      subject: `Re: ${subject}`,
+      text,
+      html,
+    });
+    return { ok: true };
+  } catch (err) {
+    console.error('[mail] could not send the contact reply:', err.message);
+    return { ok: false, error: `The email could not be sent: ${err.message}` };
+  }
+}
+
+/**
  * Tells the buyer we received their payment details and are checking them. Sent from the admin's mailbox
  * (SMTP_USER / MAIL_FROM). `user` needs name and email. Never throws.
  */
@@ -258,6 +287,7 @@ async function sendOtpEmail(to, name, code) {
 module.exports = {
   sendPaymentApproved,
   sendPaymentReceived,
+  sendContactReply,
   sendNewPaymentAlert,
   sendOtpEmail,
   sendOtpEmailResult,

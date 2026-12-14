@@ -9,6 +9,7 @@ const Campaign = require('../models/Campaign');
 const ContactMessage = require('../models/ContactMessage');
 const ApiError = require('../utils/ApiError');
 const asyncHandler = require('../utils/asyncHandler');
+const { sendContactReply } = require('../services/notificationService');
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -293,6 +294,33 @@ exports.updateMessage = asyncHandler(async (req, res) => {
   const message = await ContactMessage.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
   if (!message) throw new ApiError(404, 'Message not found');
   res.json({ message });
+});
+
+/** POST /api/admin/messages/:id/reply  body: { body } - emails the reply to the person who wrote. */
+exports.replyMessage = asyncHandler(async (req, res) => {
+  assertId(req.params.id, 'message id');
+  const text = String(req.body.body || '').trim();
+  if (text.length < 2) throw new ApiError(400, 'Please write your reply first');
+  if (text.length > 5000) throw new ApiError(400, 'The reply is too long (5000 characters at most)');
+
+  const message = await ContactMessage.findById(req.params.id);
+  if (!message) throw new ApiError(404, 'Message not found');
+
+  // Awaited: a Vercel function stops as soon as it replies.
+  const result = await sendContactReply({
+    to: message.email,
+    name: message.name,
+    subject: message.subject,
+    body: text,
+    original: message.message,
+    replyTo: req.user && req.user.email,
+  });
+  if (!result.ok) throw new ApiError(502, result.error);
+
+  message.replies.push({ body: text, sentBy: req.user && req.user.email });
+  message.status = 'resolved';
+  await message.save();
+  res.json({ ok: true, message });
 });
 
 /** DELETE /api/admin/messages/:id */

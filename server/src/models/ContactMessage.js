@@ -14,6 +14,14 @@ const contactMessageSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: 'User' }, // set when a logged-in user sent it
     status: { type: String, enum: ['new', 'read', 'resolved'], default: 'new', index: true },
     adminNote: { type: String, trim: true, maxlength: 1000, default: '' },
+    replies: [
+      {
+        body: { type: String, maxlength: 5000 },
+        sentAt: { type: Date, default: Date.now },
+        sentBy: { type: String, maxlength: 160 },
+        _id: false,
+      },
+    ],
   },
   { timestamps: true }
 );

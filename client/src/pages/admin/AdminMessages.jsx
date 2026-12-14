@@ -21,6 +21,27 @@ const CHIP = {
 function MessageCard({ m, onChanged, setError }) {
   const [note, setNote] = useState(m.adminNote || '');
   const [open, setOpen] = useState(m.status === 'new');
+  const [replying, setReplying] = useState(false);
+  const [reply, setReply] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState('');
+
+  async function sendReply() {
+    if (reply.trim().length < 2) return;
+    setSending(true);
+    setSent('');
+    try {
+      await api.post(`/admin/messages/${m.id}/reply`, { body: reply });
+      setSent(`Reply sent to ${m.email}`);
+      setReply('');
+      setReplying(false);
+      onChanged();
+    } catch (err) {
+      setError(getError(err));
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function update(body) {
     try {
@@ -72,14 +93,50 @@ function MessageCard({ m, onChanged, setError }) {
             )}
           </div>
 
+          {Array.isArray(m.replies) && m.replies.length > 0 && (
+            <div className="space-y-2">
+              <div className="label">Replies sent</div>
+              {m.replies.map((r, i) => (
+                <div key={i} className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-sm text-slate-200">
+                  <div className="mb-1 text-xs text-slate-400">{dateTime(r.sentAt)}</div>
+                  <p className="whitespace-pre-line">{r.body}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {sent && <p className="text-sm font-semibold text-emerald-300">{sent}</p>}
+
+          {replying && (
+            <div>
+              <label className="label" htmlFor={`reply-${m.id}`}>Your reply to {m.email}</label>
+              <textarea
+                id={`reply-${m.id}`}
+                className="input"
+                rows={5}
+                maxLength={5000}
+                autoFocus
+                placeholder="Write your reply here..."
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+              />
+              <div className="mt-2 flex gap-2">
+                <button className="btn-gold" disabled={sending || reply.trim().length < 2} onClick={sendReply}>
+                  <Icon name="mail" size={16} />
+                  {sending ? 'Sending...' : 'Send email'}
+                </button>
+                <button className="btn-ghost" disabled={sending} onClick={() => setReplying(false)}>Cancel</button>
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2">
-            <a
-              className="btn-gold"
-              href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`}
-            >
-              <Icon name="mail" size={16} />
-              Reply by email
-            </a>
+            {!replying && (
+              <button className="btn-gold" onClick={() => { setSent(''); setReplying(true); }}>
+                <Icon name="mail" size={16} />
+                Reply by email
+              </button>
+            )}
             {m.status !== 'resolved' ? (
               <button className="btn-primary" onClick={() => update({ status: 'resolved' })}>Mark resolved</button>
             ) : (

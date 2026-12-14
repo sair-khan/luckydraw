@@ -55,6 +55,7 @@ router.get('/draws', manage.listDraws);
 
 router.get('/messages', manage.listMessages);
 router.patch('/messages/:id', manage.updateMessage);
+router.post('/messages/:id/reply', manage.replyMessage);
 router.delete('/messages/:id', manage.deleteMessage);
 
 // Payments (manual orders), site settings (contact info, payment accounts, currencies)
