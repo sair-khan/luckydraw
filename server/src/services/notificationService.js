@@ -78,6 +78,7 @@ async function sendPaymentApproved(order) {
       '',
       `Order: ${order.orderId}`,
       `Transaction ID: ${order.successTxnId}`,
+      order.receiptNo ? `Receipt: ${order.receiptNo}` : null,
       `Draw: ${title}`,
       `Tickets: ${order.quantity}`,
       range,
@@ -93,6 +94,7 @@ async function sendPaymentApproved(order) {
 <table cellpadding="4">
 <tr><td>Order</td><td><b>${esc(order.orderId)}</b></td></tr>
 <tr><td>Transaction ID</td><td><b>${esc(order.successTxnId)}</b></td></tr>
+${order.receiptNo ? `<tr><td>Receipt</td><td><b>${esc(order.receiptNo)}</b></td></tr>` : ''}
 <tr><td>Draw</td><td>${esc(title)}</td></tr>
 <tr><td>Tickets</td><td>${esc(order.quantity)}</td></tr>
 ${range ? `<tr><td>Numbers</td><td>${esc(range.replace('Ticket numbers: ', ''))}</td></tr>` : ''}
@@ -110,6 +112,50 @@ ${range ? `<tr><td>Numbers</td><td>${esc(range.replace('Ticket numbers: ', ''))}
     });
   } catch (err) {
     console.error('[mail] could not send approval email:', err.message);
+  }
+}
+
+/**
+ * Tells the buyer we received their payment details and are checking them. Sent from the admin's mailbox
+ * (SMTP_USER / MAIL_FROM). `user` needs name and email. Never throws.
+ */
+async function sendPaymentReceived(order, user) {
+  try {
+    const to = user && user.email;
+    if (!to || isPlaceholderEmail(to)) return;
+    const mail = getTransporter();
+    if (!mail) return;
+    const p = order.proof || {};
+    const amount = `${order.currency.code} ${order.currency.amount}`;
+    const name = (order.contact && order.contact.name) || user.name || 'Customer';
+    const rows = [
+      ['Order', order.orderId],
+      ['Transaction ID', order.successTxnId],
+      ['Amount', amount],
+      ['Paid to', order.method && order.method.label],
+      ['Your bank transaction ID', p.txnId],
+    ].filter(([, v]) => v);
+    const text = [
+      `Hello ${name},`,
+      '',
+      'We have received your payment details. We are now checking that the money reached our account.',
+      'You will get another email as soon as your payment is approved and your tickets are issued.',
+      '',
+      ...rows.map(([k, v]) => `${k}: ${v}`),
+    ].join('\n');
+    const html = `<p>Hello ${esc(name)},</p>
+<p><b>We have received your payment details.</b> We are now checking that the money reached our account. You will get another email as soon as your payment is approved and your tickets are issued.</p>
+<table cellpadding="4">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>`;
+    await mail.sendMail({
+      from: fromHeader(),
+      replyTo: process.env.MAIL_REPLY_TO || undefined,
+      to,
+      subject: `We received your payment details - order ${order.orderId}`,
+      text,
+      html,
+    });
+  } catch (err) {
+    console.error('[mail] could not send the payment received email:', err.message);
   }
 }
 
@@ -209,4 +255,11 @@ async function sendOtpEmail(to, name, code) {
   return (await sendOtpEmailResult(to, name, code)).status === 'sent';
 }
 
-module.exports = { sendPaymentApproved, sendNewPaymentAlert, sendOtpEmail, sendOtpEmailResult, isMailConfigured };
+module.exports = {
+  sendPaymentApproved,
+  sendPaymentReceived,
+  sendNewPaymentAlert,
+  sendOtpEmail,
+  sendOtpEmailResult,
+  isMailConfigured,
+};

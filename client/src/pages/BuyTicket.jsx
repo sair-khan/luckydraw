@@ -232,7 +232,7 @@ export default function BuyTicket() {
           </div>
           <div>
             <label className="label" htmlFor="b-wa">
-              WhatsApp number
+              WhatsApp number (optional)
             </label>
             <input
               id="b-wa"
@@ -240,8 +240,6 @@ export default function BuyTicket() {
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              required
-              minLength={10}
               maxLength={20}
               pattern="[+0-9 \-]{10,20}"
               title="Your WhatsApp number with the country code, for example +92 300 1234567"
@@ -250,7 +248,7 @@ export default function BuyTicket() {
               onChange={set('whatsapp')}
             />
             <p className="mt-1.5 text-xs text-slate-500">
-              We send your payment confirmation and ticket numbers to this WhatsApp number. Include the country code.
+              Optional. Your payment confirmation is always sent to your account email. If you add a WhatsApp number, include the country code.
             </p>
           </div>
           <div>

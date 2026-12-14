@@ -15,7 +15,7 @@ const { findActive } = require('../services/paymentMethodService');
 const PaymentRecord = require('../models/PaymentRecord');
 const testGateway = require('../services/testGateway');
 const { approveAndIssue } = require('../services/ticketIssueService');
-const { sendPaymentApproved, sendNewPaymentAlert } = require('../services/notificationService');
+const { sendPaymentApproved, sendPaymentReceived, sendNewPaymentAlert } = require('../services/notificationService');
 const { normalizeNumber, sendForOrder } = require('../services/whatsappService');
 
 const OPEN = ['pending', 'submitted'];
@@ -127,9 +127,10 @@ exports.create = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Please enter a valid account number');
   }
 
-  // The payment confirmation and ticket numbers are sent to this WhatsApp number.
-  const whatsapp = normalizeNumber(req.body.whatsapp);
-  if (!whatsapp) {
+  // WhatsApp is optional: confirmations always go to the buyer's email. If a number is given it must be valid.
+  const whatsappRaw = str(req.body.whatsapp, 30);
+  const whatsapp = whatsappRaw ? normalizeNumber(whatsappRaw) : null;
+  if (whatsappRaw && !whatsapp) {
     throw new ApiError(400, 'Please enter a valid WhatsApp number with the country code, for example +923001234567');
   }
 
@@ -184,7 +185,7 @@ exports.create = asyncHandler(async (req, res) => {
     successTxnId: newTxnId(),
     user: req.user._id,
     campaign: campaign._id,
-    contact: { name: contactName, accountNumber: contactAccount, whatsapp },
+    contact: { name: contactName, accountNumber: contactAccount, ...(whatsapp ? { whatsapp } : {}) },
     quantity,
     unitPrice: campaign.ticketPrice,
     baseAmount,
@@ -194,7 +195,7 @@ exports.create = asyncHandler(async (req, res) => {
   });
 
   // Remember the number so the buy form is pre-filled next time (never replaces a number already on the account).
-  await User.updateOne(
+  if (whatsapp) await User.updateOne(
     { _id: req.user._id, $or: [{ whatsapp: { $exists: false } }, { whatsapp: '' }, { whatsapp: null }] },
     { $set: { whatsapp } }
   );
@@ -253,7 +254,9 @@ exports.submitProof = asyncHandler(async (req, res) => {
   if (!order.successTxnId) order.successTxnId = newTxnId(); // orders placed before IDs were added
   await order.save();
 
-  // Alert the admin by email. Awaited because a Vercel function stops as soon as it replies.
+  // Emails: one to the buyer (we got your details) and one to the admin (a payment needs checking).
+  // Awaited because a Vercel function stops as soon as it replies. Neither can fail the request.
+  await sendPaymentReceived(order, req.user);
   await sendNewPaymentAlert(order);
 
   res.json({ order: orderView(order) });
@@ -467,7 +470,10 @@ exports.adminApprove = asyncHandler(async (req, res) => {
   // sendPaymentApproved never throws, so a mail problem cannot undo the approval.
   await sendPaymentApproved(order);
   // WhatsApp confirmation with transaction ID and ticket numbers (awaited for the same reason).
-  await sendForOrder(order, tickets).catch(() => {});
+  await Promise.race([
+    sendForOrder(order, tickets).catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, 8000)),
+  ]);
 
   res.json({
     order: orderView(order, { buyer: order.user ? { name: order.user.name, email: order.user.email } : null }),
