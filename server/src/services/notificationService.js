@@ -266,8 +266,9 @@ async function sendOtpEmailResult(to, name, code) {
       from: fromHeader(),
       replyTo: process.env.MAIL_REPLY_TO || undefined,
       to,
-      // Plain subject: putting the code in it is a common spam trigger.
-      subject: `${BRAND} account verification`,
+      // The code is in the subject, the way Google, Microsoft and banks do it, so it shows in the phone
+      // notification and in the inbox list without opening the email.
+      subject: `${code} is your ${BRAND} verification code`,
       text,
       html,
       headers: { 'X-Auto-Response-Suppress': 'All', 'Auto-Submitted': 'auto-generated' },
