@@ -90,7 +90,7 @@ export default function Draws() {
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((c, i) => (
-          <Reveal key={c.id} delay={Math.min(i, 5) * 60}>
+          <Reveal key={c.id} delay={Math.min(i, 5) * 60} className="h-full">
             <CampaignCard campaign={c} />
           </Reveal>
         ))}
