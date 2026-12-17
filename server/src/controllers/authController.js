@@ -173,7 +173,7 @@ exports.login = asyncHandler(async (req, res) => {
       const set = fails >= MAX_FAILED_LOGINS ? { loginAttempts: 0, lockUntil: new Date(Date.now() + LOCK_MS) } : { loginAttempts: fails };
       await User.updateOne({ _id: user._id }, { $set: set });
     }
-    throw new ApiError(401, 'Invalid email/mobile number or password');
+    throw new ApiError(401, 'Invalid email/mobile number or password. Please create an account.');
   }
   if (user.isActive === false) {
     throw new ApiError(403, 'This account has been suspended. Please contact support.');
