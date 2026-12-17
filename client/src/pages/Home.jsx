@@ -73,7 +73,7 @@ function PrizeCard({ prize, campaign }) {
   return (
     <Link
       to={`/campaigns/${campaign.id}`}
-      className={`card card-hover group relative flex flex-col overflow-hidden ${grand ? 'border-amber-400/30' : ''}`}
+      className={`card card-hover group relative flex h-full flex-col overflow-hidden ${grand ? 'border-amber-400/30' : ''}`}
     >
       <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-brand-700/50 via-indigo-900/40 to-sky-700/20">
         {prize.imageUrl ? (
@@ -102,9 +102,14 @@ function PrizeCard({ prize, campaign }) {
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-5">
-        <h3 className="font-bold leading-snug text-white">{prize.name}</h3>
+        <h3 className="line-clamp-2 min-h-[2.75rem] font-bold leading-snug text-white" title={prize.name}>
+          {prize.name}
+        </h3>
         <p className="truncate text-xs text-slate-400">{campaign.title}</p>
-        {prize.quantity > 1 && <p className="mt-1 text-xs font-semibold text-brand-200">{prize.quantity} winners</p>}
+        {/* Always shown, so every prize card has the same height. */}
+        <p className="mt-auto pt-1 text-xs font-semibold text-brand-200">
+          {prize.quantity > 1 ? `${prize.quantity} winners` : '1 winner'}
+        </p>
       </div>
     </Link>
   );
@@ -242,7 +247,7 @@ export default function Home() {
         )}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((c, i) => (
-            <Reveal key={c.id} delay={i * 90}>
+            <Reveal key={c.id} delay={i * 90} className="h-full">
               <CampaignCard campaign={c} />
             </Reveal>
           ))}
@@ -257,7 +262,7 @@ export default function Home() {
           </SectionHeading>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {showcase.map(({ prize, campaign }, i) => (
-              <Reveal key={`${campaign.id}-${prize.id || prize.tier}-${i}`} delay={i * 80}>
+              <Reveal key={`${campaign.id}-${prize.id || prize.tier}-${i}`} delay={i * 80} className="h-full">
                 <PrizeCard prize={prize} campaign={campaign} />
               </Reveal>
             ))}
