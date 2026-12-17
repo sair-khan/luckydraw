@@ -35,13 +35,17 @@ export function AuthProvider({ children }) {
     [saveSession]
   );
 
-  // Sign-up does not log the person in; they must confirm the code first (verifyOtp).
+  // Sign-up logs the person in straight away (there is no code step).
   // method: 'email' | 'whatsapp' | 'sms'; contact is the email or the mobile number.
-  const register = useCallback(async (name, method, contact, password) => {
-    const payload = method === 'email' ? { name, method, email: contact, password } : { name, method, number: contact, password };
-    const { data } = await api.post('/auth/register', payload);
-    return data;
-  }, []);
+  const register = useCallback(
+    async (name, method, contact, password) => {
+      const payload = method === 'email' ? { name, method, email: contact, password } : { name, method, number: contact, password };
+      const { data } = await api.post('/auth/register', payload);
+      if (data.token) saveSession(data);
+      return data;
+    },
+    [saveSession]
+  );
 
   const verifyOtp = useCallback(
     async (email, code) => {

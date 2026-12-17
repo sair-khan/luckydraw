@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getError } from '../api/client.js';
 import { ErrorBox } from '../components/Spinner.jsx';
-import OtpVerify from '../components/OtpVerify.jsx';
 import AuthShell, { AuthHeading } from '../components/AuthShell.jsx';
 import Icon from '../components/Icon.jsx';
 import PasswordInput from '../components/PasswordInput.jsx';
@@ -14,7 +13,6 @@ export default function Register() {
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ name: '', contact: '', password: '' });
-  const [pending, setPending] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -24,7 +22,7 @@ export default function Register() {
     setError('');
     try {
       const data = await register(form.name, 'email', form.contact, form.password);
-      setPending(data);
+      navigate(location.state?.from || (data.user?.role === 'admin' ? '/admin' : '/'), { replace: true });
     } catch (err) {
       setError(getError(err));
     } finally {
@@ -59,26 +57,11 @@ export default function Register() {
     );
   }
 
-  if (pending) {
-    return (
-      <AuthShell aside={false}>
-        <OtpVerify
-          email={pending.email}
-          target={pending.target}
-          sentVia={pending.sentVia}
-          problems={pending.problems}
-          onBack={() => setPending(null)}
-          onDone={() => navigate(location.state?.from || '/', { replace: true })}
-        />
-      </AuthShell>
-    );
-  }
-
   return (
     <AuthShell aside={false}>
       <form onSubmit={submit} className="card w-full max-w-md space-y-5 p-6 sm:p-8">
         <AuthHeading icon="userPlus" title="Create your account">
-          Enter your details to sign up. We will email you a 6-digit code to confirm your address.
+          Enter your details to create your account.
         </AuthHeading>
         <ErrorBox message={error} />
 
@@ -102,7 +85,7 @@ export default function Register() {
             value={form.contact}
             onChange={set('contact')}
           />
-          <p className="mt-1 text-xs text-slate-500">Use a real email address you can open. We send the code there.</p>
+          <p className="mt-1 text-xs text-slate-500">Use a real email address you can open.</p>
         </div>
 
         <div>
@@ -120,7 +103,7 @@ export default function Register() {
           <p className="mt-1 text-xs text-slate-500">At least 8 characters, with letters and numbers.</p>
         </div>
         <button className="btn-primary w-full py-3" disabled={busy}>
-          {busy ? 'Sending code...' : 'Send verification code'}
+          {busy ? 'Creating account...' : 'Create account'}
           {!busy && <Icon name="arrowRight" size={18} />}
         </button>
         <p className="text-center text-sm text-slate-400">

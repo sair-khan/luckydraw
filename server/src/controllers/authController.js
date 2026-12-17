@@ -89,6 +89,7 @@ exports.register = asyncHandler(async (req, res) => {
     user.password = password;
     user.signupMethod = method;
     if (number) user.whatsapp = number;
+    user.pendingVerification = false; // no email code step any more: the account is ready at once
     await user.save();
   } else {
     // Role is never taken from the request: public sign-ups are always regular users.
@@ -100,12 +101,13 @@ exports.register = asyncHandler(async (req, res) => {
       ...(number ? { whatsapp: number } : {}),
       role: 'user',
       whatsappVerified: false,
-      pendingVerification: true,
+      pendingVerification: false, // no email code step: the account is ready at once
     });
   }
 
-  const { sent: sentVia, problems } = await otp.issueCode(user);
-  res.status(201).json({ needsVerification: true, email: user.email, method, target: maskTarget(user), sentVia, problems });
+  // Signed in straight away, the same response shape as login.
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
+  res.status(201).json({ token: signToken(user), user: userView(user) });
 });
 
 async function pendingUser(email) {
@@ -176,11 +178,10 @@ exports.login = asyncHandler(async (req, res) => {
   if (user.isActive === false) {
     throw new ApiError(403, 'This account has been suspended. Please contact support.');
   }
+  // Sign-ups left waiting for a code before the code step was removed: the right password is enough now.
   if (user.pendingVerification) {
-    throw new ApiError(403, 'Please verify your account to finish creating it.', {
-      code: 'NOT_VERIFIED',
-      identifier: user.email,
-    });
+    await User.updateOne({ _id: user._id }, { $set: { pendingVerification: false } });
+    user.pendingVerification = false;
   }
 
   await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), loginAttempts: 0, lockUntil: null } });
