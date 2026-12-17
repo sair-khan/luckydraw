@@ -8,13 +8,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#080b1d" />
     <script>
-      // The site opens in light mode. Dark mode is used only if the visitor chose it with the moon button.
-      // This runs before the page paints, so there is no flash of the wrong colours.
-      var dark = false;
+      // The site opens in dark mode on every device. Light mode is used only if the visitor chose it with
+      // the moon button. This runs before the page paints, so there is no flash of the wrong colours.
+      var light = false;
       try {
-        dark = localStorage.getItem('ld_theme') === 'dark';
+        light = localStorage.getItem('ld_theme') === 'light';
       } catch (e) {}
-      if (!dark) {
+      if (light) {
         document.documentElement.classList.add('light');
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f6f8ff');
       }
